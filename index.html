@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f4d42">
+  <title>Civil A3D — Arquitectura e instalaciones hidrosanitarias</title>
+  <meta name="claude:search" content="Civil A3D es un mini CAD web para dibujar casas de varios pisos y sus redes hidrosanitarias: muros con espesor y altura, puertas y ventanas con diseño, aparatos, muebles y tuberías con pendiente, codos, yees y tees. Se ve en 3D con texturas tipo SketchUp y exporta a AutoCAD (DXF 2D y 3D), SketchUp (DAE), glTF, OBJ, isométricos y reporte PDF.">
+  <meta name="description" content="Mini CAD web: muros, pisos, puertas, ventanas, aparatos y redes hidrosanitarias en 2D y 3D, con exportación a AutoCAD y SketchUp.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Civil A3D">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="9" fill="#fff" opacity=".12"/><path d="M6 21 16 26 26 21 16 16z" fill="#9fe3cf"/><path d="M6 15.5 16 20.5 26 15.5 16 10.5z" fill="#fff" opacity=".85"/><path d="M6 10 16 15 26 10 16 5z" fill="#fff"/></svg>
+      <div><b>Civil <span>A3D</span></b><small>Arquitectura + redes hidrosanitarias</small></div>
+    </div>
+    <input id="pname" class="pname" value="Proyecto" aria-label="Nombre del proyecto">
+    <div class="seg" id="viewseg">
+      <button data-v="2d">Planta</button><button data-v="split" class="hide-m">Dividido</button><button data-v="3d">3D</button>
+    </div>
+    <div class="grow"></div>
+    <button class="ib" id="bUndo" title="Deshacer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="ib" id="bRedo" title="Rehacer (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <div class="menu">
+      <button class="tb" data-menu="mFile"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Archivo</span></button>
+      <div class="dd" id="mFile">
+        <button data-act="new">Nuevo proyecto</button>
+        <button data-act="open">Abrir proyecto (.json)</button>
+        <button data-act="save">Guardar proyecto (.json)</button>
+        <hr>
+        <button data-act="importcad">Importar plano CAD (DXF / DWG)</button>
+        <button data-act="importimg">Imagen de fondo (JPG / PNG)</button>
+        <hr>
+        <button data-act="help">Ayuda / guía rápida</button>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="tb" data-menu="mExp"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Exportar</span></button>
+      <div class="dd" id="mExp">
+        <div class="ddh">Planos</div>
+        <button data-act="report">Reporte PDF (plantas, isométricos, cantidades)</button>
+        <button data-act="dxf">AutoCAD DXF 2D — todas las plantas (m)</button>
+        <button data-act="dxfmm">AutoCAD DXF 2D — en milímetros</button>
+        <button data-act="isodxf">Isométricos de redes — DXF</button>
+        <button data-act="isosvg">Isométricos de redes — SVG</button>
+        <button data-act="svg">Planta del piso activo — SVG</button>
+        <div class="ddh">Modelo 3D</div>
+        <button data-act="dxf3d">AutoCAD DXF 3D (caras por capas)</button>
+        <button data-act="dae">SketchUp .dae con texturas (zip)</button>
+        <button data-act="glb">glTF .glb (Blender, Windows, web)</button>
+        <button data-act="objzip">OBJ + MTL + texturas (zip)</button>
+        <button data-act="png">Imagen PNG de la vista 3D</button>
+        <div class="ddh">Datos</div>
+        <button data-act="csv">Cantidades CSV (Excel)</button>
+      </div>
+    </div>
+    <button class="ib" id="bHelp" title="Ayuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button>
+    <button class="ib" id="bSheet" title="Mostrar u ocultar el panel lateral"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  </header>
+
+  <div id="app">
+    <nav id="tools"></nav>
+    <section id="stage">
+      <div id="optbar"></div>
+      <div id="views" class="v-split">
+        <div class="pane" id="pane2d">
+          <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="lvbar" id="lvbar"></div>
+          <div class="empty" id="empty" hidden>
+            <b>Proyecto en blanco</b>
+            <p>Dibuja la planta o abre un proyecto que ya tengas.</p>
+            <div class="btns"><button class="btn pri" data-start="room">Dibujar un recinto</button><button class="btn" data-start="wall">Dibujar muros</button></div>
+            <div class="btns"><button class="btn" data-start="open">Abrir proyecto (.json)</button><button class="btn" data-start="cad">Importar plano DXF</button><button class="btn" data-start="img">Imagen de fondo</button></div>
+          </div>
+          <div class="hud" id="hud2d">
+            <button class="chip" id="bFit2d" title="Ajustar a la vista">Ajustar</button>
+          </div>
+        </div>
+        <div class="pane" id="pane3d">
+          <canvas id="c3d"></canvas>
+          <div class="v3bar">
+            <div class="seg sm" id="modeseg"><button data-m="real" class="on">Realista</button><button data-m="schem">Esquema</button><button data-m="xray">Rayos X</button></div>
+            <div class="seg sm" id="camseg"><button data-c="iso">Iso</button><button data-c="persp">3/4</button><button data-c="top">Planta</button><button data-c="front">Frente</button><button data-c="side">Lado</button><button data-c="back">Atrás</button></div>
+          </div>
+          <div class="v3side">
+            <label title="Altura de corte de los muros (por piso)">Corte <input type="range" id="rCut" min="0.3" max="3.2" step="0.05" value="3.2"><output id="oCut">3.20 m</output></label>
+            <label title="Opacidad del piso para ver redes enterradas">Piso <input type="range" id="rFloor" min="0" max="1" step="0.05" value="0.65"></label>
+            <select id="sLv" title="Pisos visibles en 3D"></select>
+            <div class="menu up"><button class="chip" data-menu="m3dopt">Opciones ▾</button>
+              <div class="dd" id="m3dopt">
+                <label class="ck"><input type="checkbox" id="cPersp"> Perspectiva</label>
+                <label class="ck"><input type="checkbox" id="cEdges" checked> Aristas (estilo SketchUp)</label>
+                <label class="ck"><input type="checkbox" id="cShadow" checked> Sombras</label>
+                <label class="ck"><input type="checkbox" id="cTerrain" checked> Terreno con grama</label>
+                <label class="ck"><input type="checkbox" id="cFit" checked> Accesorios (codos, yees, tees)</label>
+                <label class="ck"><input type="checkbox" id="cDepth" checked> Cotas de profundidad (Esquema y Rayos X)</label>
+                <label class="ck"><input type="checkbox" id="cFurn" checked> Mobiliario</label>
+                <label class="ck"><input type="checkbox" id="cLbl" checked> Etiquetas</label>
+              </div></div>
+            <button class="chip" id="bFit3d">Ajustar</button>
+            <button class="chip" id="bPng">PNG</button>
+          </div>
+        </div>
+      </div>
+      <div id="status"><span id="stXY">x 0.00 · y 0.00</span><span class="sep"></span>
+        <label class="ck"><input type="checkbox" id="sGrid" checked> Rejilla</label>
+        <label class="ck"><input type="checkbox" id="sOrtho" checked> Orto 45°</label>
+        <label class="ck"><input type="checkbox" id="sOsnap" checked> Imán a objetos</label>
+        <label title="Pone la planta en pantalla a escala real y define la escala del SVG/PDF">Escala <select id="sScale"><option value="20">1:20</option><option value="25">1:25</option><option value="50" selected>1:50</option><option value="75">1:75</option><option value="100">1:100</option><option value="200">1:200</option></select></label><span id="stScale" class="muted"></span>
+        <label>Paso <select id="sStep"><option value="0.01">1 cm</option><option value="0.05" selected>5 cm</option><option value="0.1">10 cm</option><option value="0.25">25 cm</option></select></label>
+        <span class="grow"></span><span id="stMsg" class="muted"></span></div>
+    </section>
+    <button id="sideTab" title="Mostrar u ocultar el panel"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <aside id="side">
+      <div class="sheetgrip"></div>
+      <div class="tabs" id="tabs"><button data-t="props" class="on">Propiedades</button><button data-t="tables">Tablas</button><button data-t="review">Revisión<i id="nWarn"></i></button><button data-t="lib">Biblioteca</button><button data-t="layers">Capas</button></div>
+      <div id="panel"></div>
+    </aside>
+  </div>
+
+  <input type="file" id="fJson" accept=".json,application/json" hidden>
+  <input type="file" id="fCad" accept=".dxf,.dwg" hidden>
+  <input type="file" id="fImg" accept="image/*" hidden>
+  <div id="modal" class="modal" hidden><div class="mbox"><div class="mhead"><b id="mTitle"></b><button class="ib" id="mClose">✕</button></div><div id="mBody"></div></div></div>
+  <div id="toast"></div>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/hydraulics.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/view3d.js"></script>
+  <script src="js/plan2d.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/export3d.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // instalar como aplicación (acceso directo con ícono) y trabajar sin internet
+    try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  </script>
+</body>
+</html>
