@@ -971,6 +971,8 @@
   function dataURLtoBlob(u) { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.slice(5, h.indexOf(';')) }); }
 
   // iOS/Safari: el gesto de pellizco de la página se cancela; el pellizco del plano y del 3D sigue activo
+  // Navegadores Android que ignoran el viewport: dos dedos fuera del plano y del 3D no amplían la página
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('#plan,#c3d')) e.preventDefault(); }, { passive: false });
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); HP._installEvt = e; const b = $('#bInstall'); if (b) b.hidden = false; });
   window.addEventListener('appinstalled', () => HP.toast('Civil A3D quedó instalada con su ícono'));

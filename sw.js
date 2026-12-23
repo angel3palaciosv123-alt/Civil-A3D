@@ -1,5 +1,5 @@
 /* Civil A3D — funcionamiento sin internet: guarda la aplicación en el dispositivo la primera vez que se abre. */
-const CACHE = 'civila3d-v40';
+const CACHE = 'civila3d-v41';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/catalog.js', 'js/catalog2.js', 'js/core.js', 'js/hydraulics.js', 'js/textures.js', 'js/view3d.js', 'js/plan2d.js', 'js/io.js', 'js/export3d.js', 'js/solids.js', 'js/edit.js',
   'js/preview.js', 'js/aparatos.js', 'js/detalles.js', 'js/rejas.js', 'js/muebles.js', 'js/meson.js', 'js/ejemplo.js', 'js/tamanos.js', 'js/pdf.js', 'js/vistas3d.js', 'js/hoja.js', 'js/apu.js', 'js/vistas.js', 'js/main.js',
