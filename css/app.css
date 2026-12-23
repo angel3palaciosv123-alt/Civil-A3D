@@ -592,3 +592,8 @@ body.offA #pane2d .lvbar{left:42px}
   #ribbon::-webkit-scrollbar{display:none}
   #ribbon .rb{flex:0 0 auto}
 }
+
+/* ---------- Sin zoom de página en el teléfono: el pellizco queda solo dentro del plano y del 3D ---------- */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea{font-size:16px}
+#plan,#c3d{touch-action:none}
