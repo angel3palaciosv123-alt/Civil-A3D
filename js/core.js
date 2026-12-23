@@ -55,8 +55,14 @@ window.HP = window.HP || {};
     const ox = T.out[0], oy = T.out[1];
     return { x: f.x + ox * Math.cos(r) - oy * Math.sin(r), y: f.y + ox * Math.sin(r) + oy * Math.cos(r) };
   };
+  // escala propia: f.aw (ancho) y f.al (largo) en metros reemplazan las medidas del catálogo
+  HP.fixScale = function (f) {
+    const T = HP.FIX[f.type] || {};
+    return [f.aw > 0 && T.w ? f.aw / T.w : 1, f.al > 0 && T.l ? f.al / T.l : 1];
+  };
   HP.fixLocalToWorld = function (f, lx, ly) {
-    const r = (f.rot || 0) * Math.PI / 180;
+    const r = (f.rot || 0) * Math.PI / 180, sc = HP.fixScale(f);
+    lx *= sc[0]; ly *= sc[1];
     return { x: f.x + lx * Math.cos(r) - ly * Math.sin(r), y: f.y + lx * Math.sin(r) + ly * Math.cos(r) };
   };
 

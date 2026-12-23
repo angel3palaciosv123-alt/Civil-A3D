@@ -10,7 +10,7 @@
   // ---------- aviso ----------
   let tt = 0;
   HP.toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3200); };
-  const modal = (title, html) => { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; };
+  const modal = (title, html) => { $('#modal').classList.remove('cx', 'pv'); $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; };
   const closeModal = () => { $('#modal').hidden = true; };
   // diálogos propios (el navegador de vista previa bloquea prompt/confirm)
   HP.ask = (title, label, value, ok) => new Promise(res => {
@@ -30,7 +30,8 @@
 
   // ---------- herramientas ----------
   const I = {
-    select: 'M5 3l13 7.5-5.5 1.5L10 18z', pan: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+    select: 'M5 3l13 7.5-5.5 1.5L10 18z', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+    pan: 'M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V6a1.5 1.5 0 0 1 3 0v8M17 14a4 4 0 0 1-4 4h-1a5 5 0 0 1-4-2l-3-4',
     wall: 'M3 8h18v7H3zM7 8l-3 7M12 8l-3 7M17 8l-3 7M21 9l-2.5 6', room: 'M4 4h16v16H4zM4 4h16v2.5H4z',
     door: 'M4 20h16M6 20V5l7 1.5V20M6 5a13 13 0 0 1 13 13M10.5 13h.01', window: 'M4 4h16v16H4zM12 4v16M4 12h16',
     floor: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18', pipe: 'M2 8h11a6 6 0 0 1 6 6v8M2 14h10a1 1 0 0 1 1 1v7',
@@ -40,12 +41,28 @@
   };
   // iconos adicionales (columnas, sólidos y acciones de la cinta)
   const I2 = {
-    column: 'M8 3h8v18H8z M6 3h12 M6 21h12', reja: 'M3 5h18v14H3z M7 5v14 M11 5v14 M15 5v14 M3 12h18', solid: 'M12 3l7 4v10l-7 4-7-4V7z M12 11l7-4 M12 11v10 M12 11L5 7',
+    paste: 'M9 3h6v4H9z M7 5H5v16h14V5h-2 M9 13h6 M9 17h4', column: 'M4 4h16v16H4z M4 4l16 16 M20 4L4 20', reja: 'M3 5h18v14H3z M7 5v14 M11 5v14 M15 5v14 M3 12h18', solid: 'M12 3l7 4v10l-7 4-7-4V7z M12 11l7-4 M12 11v10 M12 11L5 7', stair: 'M4 20h4v-4h4v-4h4v-4h4V4', pool: 'M3 9c3 0 3 2 6 2s3-2 6-2 3 2 6 2 M3 14c3 0 3 2 6 2s3-2 6-2 3 2 6 2 M3 19c3 0 3 2 6 2s3-2 6-2 3 2 6 2',
     furniture: 'M4 11v5h16v-5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM6 16v3M18 16v3', copy: 'M9 9h10v10H9z M5 15V5h10', rotate: 'M20 12a8 8 0 1 1-2.3-5.6 M20 4v4h-4', tables: 'M3 4h18v16H3z M3 10h18 M9 4v16'
   };
+  // iconos de Arquitectura (trazo uniforme, más reconocibles)
+  Object.assign(I, {
+    wall: 'M3 7h18v10H3z M3 12h18 M9 7v5 M15 7v5 M6 12v5 M12 12v5 M18 12v5',
+    room: 'M4 4h16v16H4z M4 9h16 M9 4v5 M15 4v5',
+    door: 'M3 21h18 M5 21V5 M5 5a16 16 0 0 1 16 16 M5 21v-1',
+    window: 'M3 5h18v14H3z M12 5v14 M3 12h18 M7 8.5h2 M15 8.5h2',
+    floor: 'M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v6 M15 9v6 M9 15v6'
+  });
+  Object.assign(I2, {
+    reja: 'M3 8h18 M3 16h18 M6 6v12 M10 6v12 M14 6v12 M18 6v12',
+    furniture: 'M3 13v4h18v-4 M5 13V9.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V13 M3 17v2 M21 17v2',
+    column: 'M4 4h16v16H4z M4 4l16 16 M20 4L4 20',
+    solid: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5',
+    stair: 'M3 21h4v-4h4v-4h4v-4h4v-4h2',
+    pool: 'M3 7h18v12H3z M3 14c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1'
+  });
   const ic = id => I[id] || I2[id];
   // dos barras independientes: Arquitectura y Redes
-  const GRP = { A: [['wall', 'Muro'], ['room', 'Recinto'], ['door', 'Puerta'], ['window', 'Ventana'], ['reja', 'Reja'], ['floor', 'Piso'], ['furniture', 'Mobiliario'], ['column', 'Columna'], ['solid', 'Sólido']], R: [['pipe', 'Tubería'], ['riser', 'Bajante'], ['fixture', 'Aparato']] };
+  const GRP = { A: [['wall', 'Muro'], ['room', 'Recinto'], ['door', 'Puerta'], ['window', 'Ventana'], ['reja', 'Reja'], ['floor', 'Piso'], ['furniture', 'Mobiliario'], ['column', 'Columna'], ['solid', 'Sólido'], ['stair', 'Escalera'], ['pool', 'Piscina']], R: [['pipe', 'Tubería'], ['riser', 'Bajante'], ['fixture', 'Aparato']] };
   const BAR = { A: 'Arquitectura', R: 'Redes' };
   ['A', 'R'].forEach(k => {
     $('#tools' + k).innerHTML = `<div class="tstrip"><button class="tcol" title="Ocultar la barra de ${BAR[k]}">‹</button><div class="tgrp">${BAR[k]}</div></div><div class="tbody">` + GRP[k].map(([id, l]) =>
@@ -54,14 +71,16 @@
   // barra de edición bajo la línea verde: edición, anotación y capas
   const rbTool = (id, l) => `<button class="rb" data-tool="${id}" title="${l}"><svg viewBox="0 0 24 24"><path d="${ic(id)}"/></svg>${l}</button>`;
   const rbAct = (a, l) => `<button class="rb" data-act="${a}" title="${l}"><svg viewBox="0 0 24 24"><path d="${ic(a)}"/></svg>${l}</button>`;
-  $('#ribbon').innerHTML = [['select', 'Seleccionar'], ['pan', 'Mover'], ['erase', 'Borrar']].map(([id, l]) => rbTool(id, l)).join('') +
-    `<span class="rsep"></span>` + rbAct('copy', 'Copiar') + rbAct('rotate', 'Girar') + `<button class="rb" data-act="viewrot" title="Gira la vista del plano 90° (no cambia el dibujo)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>Girar plano</button>` +
+  // edición: seleccionar primero, luego copiar/mover/borrar sobre la selección (como AutoCAD)
+  $('#ribbon').innerHTML = [['select', 'Seleccionar'], ['move', 'Mover'], ['pan', 'Mano']].map(([id, l]) => rbTool(id, l)).join('') +
+    `<span class="rsep"></span>` + rbAct('copy', 'Copiar') + rbTool('paste', 'Pegar') + rbAct('erase', 'Borrar') +
+    `<span class="rsep"></span>` + rbAct('rotate', 'Girar') + `<button class="rb" data-act="viewrot" title="Gira la vista del plano 90° (no cambia el dibujo)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>Girar plano</button>` +
     `<span class="rsep"></span>` + [['dim', 'Acotar'], ['text', 'Texto'], ['calib', 'Escalar']].map(([id, l]) => rbTool(id, l)).join('') +
     `<span class="rsep"></span><div class="menu"><button class="rb" data-tab="lay" title="Mostrar u ocultar muros, redes, aparatos y más"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Capas</button><div class="dd lay" id="mLay"></div></div>` +
     `<span class="rsep"></span>` + `<button class="rb" data-tab="tables" title="Ver tablas de cantidades"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M10 5v14"/></svg>Tablas</button>` +
     `<span class="rsep"></span><button class="rb" data-tab="props" title="Ver propiedades del elemento seleccionado o del proyecto"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Propiedades</button><button class="rb" data-tab="review" title="Ver revisión y alertas del proyecto"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Revisión<i id="nWarn"></i></button>`;
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  $('#bInfo').onclick = () => { HP.emit('select', null); showTab('props'); };
+  $('#bInfo').onclick = () => { modal('Datos del plano', infoHTML()); };
   // cada barra izquierda se pliega con su pestaña propia (muestra su nombre cuando está oculta)
   const BAR_KEY = { A: 'civila3d.barAoff', R: 'civila3d.barRoff' };
   const setBar = (k, off) => { document.body.classList.toggle('off' + k, off); try { off ? localStorage.setItem(BAR_KEY[k], '1') : localStorage.removeItem(BAR_KEY[k]); } catch (e) {} };
@@ -77,25 +96,20 @@
     else if (document.body.classList.contains('side-off')) { document.body.classList.remove('side-off'); try { localStorage.removeItem('civila3d.sideOff'); } catch (e) {} }
   };
   // gira 90° la selección alrededor de su centro (muros, cotas, aparatos y sólidos)
+  // gira 90° el elemento seleccionado, o el conjunto completo alrededor de su centro
   function rotateSel() {
-    if (!plan.sel) return HP.toast('Selecciona primero un muro, aparato, sólido o cota para girarlo');
-    const { kind, id } = plan.sel, o = HP.findAny(kind, id);
-    if (!o) return;
-    if (kind === 'fixture') o.rot = ((o.rot || 0) + 90) % 360;
-    else if (kind === 'wall' || kind === 'dim') {
-      const cx = (o.a.x + o.b.x) / 2, cy = (o.a.y + o.b.y) / 2;
-      const R = q => { const x = q.x - cx, y = q.y - cy; return { x: cx - y, y: cy + x }; };
-      o.a = R(o.a); o.b = R(o.b);
-    } else if (kind === 'solid') {
-      const pts = HP.solidPts(o), cx = (Math.min(...pts.map(q => q[0])) + Math.max(...pts.map(q => q[0]))) / 2, cy = (Math.min(...pts.map(q => q[1])) + Math.max(...pts.map(q => q[1]))) / 2;
-      HP.rotateSolid(o, 90, cx, cy);
-    } else return HP.toast('Este elemento no se gira: las tuberías se ajustan desde sus extremos');
+    const G = plan.groupRefs().slice(); if (!G.length && plan.sel) G.push(plan.sel);
+    if (!G.length) return HP.toast('Selecciona primero un muro, aparato, sólido o cota para girarlo');
+    const c = G.length > 1 ? HP.refsCenter(G) : null;
+    let n = 0;
+    G.forEach(r => { const q = c || HP.refsCenter([r]); if (q && HP.rotateRef(r, q.x, q.y)) n++; });
+    if (!n) return HP.toast('Este elemento no se gira: las tuberías se ajustan desde sus extremos');
     HP.commit(); plan.dirty = true; renderPanel(); HP.toast('Girado 90°');
   }
   $('#ribbon').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
-    if (a === 'copy') duplicate(); else if (a === 'rotate') rotateSel(); else if (a === 'tables') showTab('tables'); else if (a === 'viewrot') plan.rotView();
+    if (a === 'copy') plan.copyGroup(); else if (a === 'erase') plan.deleteGroup(); else if (a === 'rotate') rotateSel(); else if (a === 'tables') showTab('tables'); else if (a === 'viewrot') plan.rotView();
   });
   // globo de información al pasar el cursor (o tocar) el ícono "i"
   const infoTip = document.createElement('div'); infoTip.id = 'infoTip'; document.body.appendChild(infoTip);
@@ -118,19 +132,45 @@
     fixture: { fix: 'inodoro' }, furniture: { fix: 'cama' }, dim: { off: 0.5 },
     column: { w: 0.3, l: 0.3, h: 0, round: false, col: '#d9d4c7' },
     reja: { tipo: 'ventana', h: 1.1, z: 0, sz: 0.012, sp: 0.12, col: '#3d4447' },
-    solid: { fig: 'caja', w: 0.5, l: 0.5, h: 0.5, hollow: false, t: 0.05, col: '#b9c4c0' }
+    solid: { fig: 'caja', w: 0.5, l: 0.5, h: 0.5, hollow: false, t: 0.05, col: '#b9c4c0', dir: 'E' },
+    stair: { tipo: 'recta', w: 0.9, h: 2.6, t: 0.28, dir: 'E', col: '#c9b79c' },
+    pool: { forma: 'rect', w: 4, l: 8, prof: 1.5, col: '#5fb8d6' }
   };
   try { Object.assign(TO, JSON.parse(localStorage.getItem('civila3d.tools') || '{}')); } catch (e) {}
   const N = (k, v, step, lbl, w) => `<label>${lbl} <input type="number" data-o="${k}" value="${v}" step="${step}" style="${w ? 'width:' + w + 'px' : ''}"></label>`;
+  // Vistas de muro (cara A y cara B), chips de marco y selector de diseño de puertas/ventanas
+  function previewFig(html, cap) { return `<figure style="margin:0;background:#f3f7f6;border:1px solid #d5e4df;border-radius:10px;padding:6px 6px 2px;text-align:center;flex:1;min-width:0">${html.replace('<svg ', '<svg style="width:100%;height:auto" ')}<figcaption style="font-size:11px;color:#5d6f6a">${cap}</figcaption></figure>`; }
+  function wallPV(o) {
+    const mA = o.mat || 'panete', mB = o.mat2 || mA, cA = HP.matColor(mA, o.col), cB = HP.matColor(mB, o.col2 || o.col);
+    const cara = c => [
+      { n: [0, -1, 0], loops: [[[0, -0.1, 0], [1, -0.1, 0], [1, -0.1, 0.8], [0, -0.1, 0.8]]], col: c },
+      { n: [-1, 0, 0], loops: [[[0, -0.1, 0], [0, 0.1, 0], [0, 0.1, 0.8], [0, -0.1, 0.8]]], col: c },
+      { n: [0, 0, 1], loops: [[[0, -0.1, 0.8], [1, -0.1, 0.8], [1, 0.1, 0.8], [0, 0.1, 0.8]]], col: '#e9e6df' } ];
+    return `<div style="display:flex;gap:8px;margin:2px 0 10px">${previewFig(HP.isoFaces(cara(cA)), 'Cara A · ' + HP.WALLMAT[mA])}${previewFig(HP.isoFaces(cara(cB)), 'Cara B · ' + HP.WALLMAT[mB])}</div>`;
+  }
+  function frChips(cur) {
+    return `<div style="grid-column:1/-1"><div class="small" style="margin-bottom:6px">Material del marco</div><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(HP.FRAME).map(([k, [n, c]]) => `<label style="cursor:pointer;position:relative"><input type="radio" name="frame" data-f="frame" value="${k}" ${k === cur ? 'checked' : ''} style="position:absolute;opacity:0;pointer-events:none"><span style="display:inline-flex;align-items:center;gap:6px;border:1.5px solid ${k === cur ? '#17695a' : '#cfe0da'};border-radius:999px;padding:4px 10px 4px 5px;font-size:12px;background:${k === cur ? '#e6f3ef' : '#fff'}"><i style="width:16px;height:16px;border-radius:50%;background:${c};border:1px solid #9aa5a9;display:inline-block"></i>${n}</span></label>`).join('')}</div></div>`;
+  }
+  let opPick = null;   // puerta o ventana cuyo diseño se está cambiando desde propiedades
+  function openOpPicker(o) {
+    const door = o.type === 'door', groups = door ? DOORGRP : WINGRP;
+    const name = k => door ? HP.DOORDEF[k].name : HP.WIN[k];
+    const html = groups.map(([g, keys]) => `<div class="dlgsub">${g}</div><div class="lib">${keys.map(k => `<button class="libi ${o.style === k ? 'on' : ''}" data-opk="${k}">${HP.isoPreview(door ? 'door' : 'window', k)}<span>${HP.esc(name(k))}</span></button>`).join('')}</div>`).join('');
+    opPick = o.id;
+    modal(door ? 'Diseño de la puerta' : 'Diseño de la ventana', html + '<div class="btns"><button class="btn" data-opk-close="1">Cancelar</button></div>');
+  }
   function optbar() {
     const t = plan.tool, o = TO[t] || {}; let h = '';
     const tip = () => '';
     switch (t) {
-      case 'select': h = `<span class="ttl">Seleccionar</span>${tip('Toca un elemento para editarlo · arrastra para moverlo · arrastra las asas naranjas para cambiar extremos · arrastra el vacío para desplazarte')}`; break;
-      case 'pan': h = `<span class="ttl">Mover vista</span>${tip('Arrastra para desplazar · rueda o pellizco para zoom')}`; break;
-      case 'erase': h = `<span class="ttl">Borrar</span>${tip('Toca el elemento que quieres eliminar')}`; break;
+      case 'select': h = `<span class="ttl">Seleccionar</span>${tip('Toca para elegir · Mayús + toque para sumar · arrastra un recuadro para elegir varios')}`; break;
+      case 'multi': h = `<span class="ttl">Varios</span>${tip('Toca para sumar o quitar elementos · arrastra un recuadro para elegir varios')}`; break;
+      case 'move': h = `<span class="ttl">Mover</span>${tip('Toca el punto base y luego el punto de destino')}`; break;
+      case 'paste': h = `<span class="ttl">Pegar</span>${tip('Toca donde quieres el centro de lo copiado · Esc para salir')}`; break;
+      case 'pan': h = `<span class="ttl">Mano</span>${tip('Arrastra para desplazar la vista · rueda o pellizco para zoom')}`; break;
+      case 'erase': h = `<span class="ttl">Borrar</span>${tip('Selecciona primero y luego toca Borrar')}`; break;
       case 'wall': case 'room':
-        h = `<span class="ttl">${t === 'wall' ? 'Muro' : 'Recinto'}</span>${N('t', o.t, 0.01, 'Espesor')}${N('h', o.h || HP.curLv().h, 0.05, 'Altura')}<label>Cara A <select data-o="mat">${matOpts(HP.WALLMAT, o.mat)}</select></label>${o.mat === 'pintura' ? `<input type="color" data-o="col" value="${o.col || '#f3efe6'}" title="Color cara A">` : ''}<label>Cara B <select data-o="mat2">${matOpts(HP.WALLMAT, o.mat2 || o.mat)}</select></label>${(o.mat2 || o.mat) === 'pintura' ? `<input type="color" data-o="col2" value="${o.col2 || o.col || '#f3efe6'}" title="Color cara B">` : ''}` +
+        h = (t === 'wall' ? wallPV(o) : '') + `<span class="ttl">${t === 'wall' ? 'Muro' : 'Recinto'}</span>${N('t', o.t, 0.01, 'Espesor')}${N('h', o.h || HP.curLv().h, 0.05, 'Altura')}<label>Cara A <select data-o="mat">${matOpts(HP.WALLMAT, o.mat)}</select></label>${o.mat === 'pintura' ? `<input type="color" data-o="col" value="${o.col || '#f3efe6'}" title="Color cara A">` : ''}<label>Cara B <select data-o="mat2">${matOpts(HP.WALLMAT, o.mat2 || o.mat)}</select></label>${(o.mat2 || o.mat) === 'pintura' ? `<input type="color" data-o="col2" value="${o.col2 || o.col || '#f3efe6'}" title="Color cara B">` : ''}` +
           (t === 'room' ? `<label class="ck"><input type="checkbox" data-o="withFloor" ${o.withFloor ? 'checked' : ''}> con piso</label><select data-o="fmat">${matOpts(HP.FLOORMAT, o.fmat)}</select>${tip('Dos toques: esquinas opuestas')}` : tip('Cara A = izquierda del sentido de dibujo · doble toque o “Terminar” para cortar'));
         break;
       case 'door': case 'window':
@@ -138,7 +178,7 @@
       case 'floor': h = `<span class="ttl">Piso</span><label>Acabado <select data-o="mat">${matOpts(HP.FLOORMAT, o.mat)}</select></label>${tip('Dos toques: esquinas opuestas')}`; break;
       case 'pipe': {
         const S = HP.SYS[o.sys];
-        h = `<span class="ttl" style="color:${S.color}">● Tubería</span><label>Sistema <select data-o="sys">${sysOpts(o.sys)}</select></label><label>Diámetro <select data-o="d">${dOpts(o.d)}</select></label>` +
+        h = `<div style="grid-column:1/-1">${pvCard(HP.isoFaces(HP.pipeSolid(o)), HP.footSvg(HP.pipeSolid(o)))}</div><span class="ttl" style="color:${S.color}">● Tubería</span><label>Sistema <select data-o="sys">${sysOpts(o.sys)}</select></label><label>Diámetro <select data-o="d">${dOpts(o.d)}</select></label>` +
           (S.gravity ? N('slope', o.slope, 0.5, 'Pendiente %', 60) : '') + N('z', o.z, 0.05, 'Cota inicial (m)', 70) + `<label>Color <input type="color" data-o="col" value="${o.col || HP.sysColor(o.sys)}"></label>` + (o.col ? `<button class="chip" data-o-reset="col">Color del sistema</button>` : '') + tip('Dibuja en el sentido del flujo · empieza en la salida (punto café) de un aparato');
         break;
       }
@@ -150,15 +190,30 @@
       case 'column':
         h = `<span class="ttl">Columna</span><label class="ck"><input type="checkbox" data-o="round" ${o.round ? 'checked' : ''}> redonda</label>${N('w', o.w, 0.05, o.round ? 'Diámetro (m)' : 'Ancho (m)', 80)}${o.round ? '' : N('l', o.l, 0.05, 'Largo (m)', 80)}${N('h', o.h || HP.curLv().h, 0.05, 'Altura (m)', 80)}<label>Color <input type="color" data-o="col" value="${o.col}"></label>${tip('Toca el plano donde va el centro de la columna')}`;
         break;
+      case 'stair': {
+        h = `<span class="ttl">Escalera</span><label>Tipo <select data-o="tipo">${Object.entries(HP.STAIRDEF).map(([k, n]) => `<option value="${k}" ${(o.tipo || 'recta') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
+          N('w', o.w, 0.05, 'Ancho (m)', 80) + N('h', o.h, 0.05, 'Altura total (m)', 80) + N('t', o.t || 0.28, 0.01, 'Huella del peldaño (m)', 80) +
+          `<label>Dirección de subida<select data-o="dir">${[['E', 'Hacia la derecha (este)'], ['W', 'Hacia la izquierda (oeste)'], ['N', 'Hacia arriba (norte)'], ['S', 'Hacia abajo (sur)']].map(([k, n]) => `<option value="${k}" ${(o.dir || 'E') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
+          `<label>Color <input type="color" data-o="col" value="${o.col || '#c9b79c'}"></label>` +
+          (() => { const H = Math.max(0.3, +o.h || 2.6), n = Math.max(2, Math.round(H / 0.18)), r = H / n, t = +o.t || 0.28, bl = 2 * r + t, ok = bl >= 0.6 && bl <= 0.64; return `<div class="small" style="grid-column:1/-1;background:#eef6f3;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5"><b>Contrahuella:</b> ${r.toFixed(3)} m (${n} escalones) · <b>Criterio de Blondel</b> 2·contrahuella + huella = ${bl.toFixed(2)} m ${ok ? '✓ dentro de 0.60–0.64' : '⚠ fuera de 0.60–0.64'}</div>`; })() +
+          tip('Toca el plano donde va el centro (en espiral, el eje)');
+        break;
+      }
+      case 'pool': {
+        h = `<span class="ttl">Piscina</span><label>Forma<select data-o="forma">${Object.entries(HP.POOLDEF).map(([k, d]) => `<option value="${k}" ${(o.forma || 'rect') === k ? 'selected' : ''}>${d.name}</option>`).join('')}</select></label>${N('w', o.w, 0.1, 'Ancho (m)', 80)}${N('l', o.l, 0.1, 'Largo (m)', 80)}${N('prof', o.prof, 0.1, 'Profundidad (m)', 80)}` +
+          `<label>Color del agua <input type="color" data-o="col" value="${o.col || '#5fb8d6'}"></label>${tip('Toca el plano donde va el centro de la piscina')}`;
+        break;
+      }
       case 'solid': {
         const f = o.fig || 'caja', hol = ['caja', 'cilindro', 'prisma', 'piramide', 'esfera'].includes(f);
         h = `<span class="ttl">Sólido</span><label>Figura <select data-o="fig">${Object.entries(HP.SOLFIG).map(([k, n]) => `<option value="${k}" ${k === f ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` +
           N('w', o.w, 0.05, f === 'esfera' || f === 'cilindro' ? 'Diámetro (m)' : 'Ancho (m)', 80) + (f === 'caja' ? N('l', o.l, 0.05, 'Largo (m)', 80) : '') + (f === 'esfera' ? '' : N('h', o.h, 0.05, 'Altura (m)', 80)) +
+          (f === 'escalera' ? `<label>Dirección de subida<select data-o="dir">${[['E', 'Hacia la derecha (este)'], ['W', 'Hacia la izquierda (oeste)'], ['N', 'Hacia arriba (norte)'], ['S', 'Hacia abajo (sur)']].map(([k, n]) => `<option value="${k}" ${(o.dir || 'E') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` + N('t', o.t || 0.28, 0.01, 'Huella del peldaño (m)', 80) : '') +
           (hol ? `<label class="ck"><input type="checkbox" data-o="hollow" ${o.hollow ? 'checked' : ''}> hueco</label>` + (o.hollow ? N('t', o.t, 0.01, 'Espesor pared (m)', 80) : '') : '') +
           `<label>Color <input type="color" data-o="col" value="${o.col}"></label>${tip('Toca el plano donde va el centro del sólido')}`;
         break;
       }
-      case 'furniture': h = `<span class="ttl">Mobiliario</span>${tip('Elige el mueble en el cuadro y toca el plano para colocarlo')}`; break;
+      case 'furniture': h = `${tip('Elige el mueble en el cuadro y toca el plano para colocarlo')}`; break;
       case 'dim': h = `<span class="ttl">Cota</span>${N('off', o.off, 0.1, 'Separación')}${tip('Dos toques: inicio y fin')}`; break;
       case 'text': h = `<span class="ttl">Texto</span>${tip('Toca donde quieres el rótulo')}`; break;
       case 'calib': h = `<span class="ttl">Escalar imagen de fondo</span>${tip('Toca dos puntos de una medida conocida del plano y escribe la distancia real')}`; break;
@@ -171,8 +226,9 @@
     let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (e.target.type === 'number' || k === 'd') v = parseFloat(String(v).replace(',', '.'));
     o[k] = v;
+    if (k === 'fig') { delete o.tank; delete o.tankKey; }
     if (k === 'sys') { const S = HP.SYS[v]; o.d = S.d; o.col = ''; if (t === 'pipe') { o.slope = S.slope; o.z = S.z; } if (t === 'riser') { o.zTop = v === 'VEN' ? -0.3 : 2.4; o.zBot = v === 'VEN' ? 3.0 : -0.4; } }
-    if (k === 'style') { if (t === 'window') { const d = { celosia: [0.6, 0.5, 1.6], fija: [1.6, 1.3, 0.8], proyectante: [1.0, 0.9, 1.1] }[v]; if (d) { o.w = d[0]; o.oh = d[1]; o.sill = d[2]; } } else if (v === 'doble') o.w = 1.4; else if (v === 'bano') o.w = 0.7; }
+    if (k === 'style') { if (t === 'window') { const d = { celosia: [0.6, 0.5, 1.6], persiana: [1.2, 1.0, 1.0], fija: [1.6, 1.3, 0.8], proyectante: [1.0, 0.9, 1.1] }[v]; if (d) { o.w = d[0]; o.oh = d[1]; o.sill = d[2]; } } else if (v === 'doble') o.w = 1.4; else if (v === 'bano' || v === 'vidrio_bano') o.w = 0.7; else if (v === 'estera') { o.w = 0.9; o.oh = 2.1; } else if (v === 'corrediza' || v === 'corrediza_alu' || v === 'corrediza_vid') o.w = Math.max(o.w || 0, 1.2); }
     try { localStorage.setItem('civila3d.tools', JSON.stringify(TO)); } catch (er) {}
     optbar(); plan.dirty = true; if (dlgTool) renderDlg();
   };
@@ -181,7 +237,8 @@
   $('#optbar').addEventListener('click', optClick);
 
   // ---------- diálogo de opciones de cada herramienta (reemplaza la barra superior) ----------
-  const DLG = { wall: 'Muro', room: 'Recinto', door: 'Puerta', window: 'Ventana', reja: 'Reja', floor: 'Piso', pipe: 'Tubería', riser: 'Bajante', fixture: 'Aparato', furniture: 'Mobiliario', column: 'Columna', solid: 'Sólido', dim: 'Cota' };
+  const fontSel = (o, defCol) => `<label>Fuente<select data-f="font">${Object.entries(HP.FONTS).map(([k, v]) => `<option value="${k}" ${(o.font || 'sans') === k ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></label>` + `<label>Color<input type="color" data-f="col" value="${o.col || defCol}"></label>`;
+  const DLG = { wall: 'Muro', room: 'Recinto', door: 'Puerta', window: 'Ventana', reja: 'Reja', floor: 'Piso', pipe: 'Tubería', riser: 'Bajante', fixture: 'Aparato', furniture: 'Mobiliario', column: 'Columna', solid: 'Sólido', stair: 'Escalera', pool: 'Piscina', dim: 'Cota', text: 'Texto' };
   const DLG_TOOLS = Object.keys(DLG);
   const BASE_OPEN = '<path d="M0 22H10M30 22H40" stroke-width="2.4"/>';
   const ILL_DOOR = {
@@ -196,42 +253,99 @@
   };
   const ILL_WIN = {
     corrediza: '<path d="M10 20H30M10 23H30"/>', batiente: '<path d="M10 22H30"/><path d="M10 22L20 14L30 22" stroke-dasharray="2 2"/>',
+    persiana: '<path d="M10 12H30v4H10z"/><path d="M10 16V22M30 16V22" stroke-dasharray="2 2"/>',
     fija: '<path d="M10 19H30M10 22H30"/>', celosia: '<path d="M10 16H30M10 18.5H30M10 21H30M10 23.5H30" stroke-width=".9"/>',
     proyectante: '<path d="M10 22L30 15M10 22H30" stroke-dasharray="2 2"/>',
     reja: '<path d="M10 22H30"/><path d="M13 16v8M16 16v8M19 16v8M22 16v8M25 16v8M28 16v8" stroke-width=".8"/>'
   };
   const ILL_SOL = {
-    caja: '<rect x="8" y="9" width="24" height="16"/>', cilindro: '<ellipse cx="20" cy="10" rx="10" ry="3"/><path d="M10 10v12M30 10v12M10 22a10 3 0 0 0 20 0"/>',
+    escalera: '<path d="M6 26h6v-4h6v-4h6v-4h6v-4h4v16z"/>', caja: '<rect x="8" y="9" width="24" height="16"/>', cilindro: '<ellipse cx="20" cy="10" rx="10" ry="3"/><path d="M10 10v12M30 10v12M10 22a10 3 0 0 0 20 0"/>',
     prisma: '<path d="M20 6L34 24H6z"/>', piramide: '<path d="M8 24L20 6L32 24Z"/><path d="M20 6v18" stroke-dasharray="2 2"/>',
     esfera: '<circle cx="20" cy="15" r="9"/><path d="M11 15a9 3 0 0 0 18 0" stroke-dasharray="2 2"/>'
   };
+  const ILL_STAIR = {
+    recta: '<path d="M6 26h6v-4h6v-4h6v-4h6v-4" fill="none" stroke-width="2.5"/>',
+    L: '<path d="M5 27h6v-4h6v-4h4v-4h-4v-4" fill="none" stroke-width="2.5"/>',
+    U: '<rect x="6" y="10" width="7" height="16" fill="none" stroke-width="1.6"/><rect x="19" y="10" width="7" height="16" fill="none" stroke-width="1.6"/><path d="M6 10h20" stroke-width="2"/>',
+    espiral: '<circle cx="20" cy="15" r="9" fill="none" stroke-width="2"/><circle cx="20" cy="15" r="3" fill="none"/>'
+  };
+  // Puertas agrupadas por uso (cada tipo aparece en un solo grupo)
+  // Ventanas agrupadas por uso
+  const WINGRP = [
+    ['Corredizas y fijas', ['corrediza', 'ventanal', 'guillotina', 'fija']],
+    ['Abatibles, proyectantes y pivotantes', ['batiente', 'francesa', 'oscilo', 'proyectante', 'basculante', 'pivotante']],
+    ['Persianas y celosías', ['persiana', 'celosia']]
+  ];
+  const DOORGRP = [
+    ['Madera', ['tablero', 'lisa', 'vidriera', 'ventana_sup', 'panel', 'ojo']],
+    ['Entrada y dobles', ['principal', 'doble', 'doble_vid', 'doble_metal']],
+    ['Metálicas y de servicio', ['metal', 'nervios', 'emerg', 'cuarto', 'vaiven']],
+    ['Baño y vidrio', ['bano', 'vidrio_bano', 'aluminio']],
+    ['Corredizas y plegables', ['corrediza', 'corrediza_vid', 'corrediza_alu', 'plegable']],
+    ['Enrollables y garaje', ['enrollable', 'estera', 'seccional']],
+    ['Otras', ['reja']]
+  ];
+  const ILL_POOL = {
+    rect: '<rect x="7" y="9" width="26" height="13" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>',
+    cuad: '<rect x="11" y="6" width="18" height="18" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>',
+    redonda: '<ellipse cx="20" cy="15" rx="12" ry="10" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>',
+    L: '<path d="M7 6H33V15H20V24H7Z" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>',
+    U: '<path d="M6 6H34V24H27V13H13V24H6Z" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>',
+    rinon: '<path d="M8 15C8 7 17 6 21 10C25 6 33 8 32 16C31 24 22 25 20 20C17 25 8 23 8 15Z" fill="#5fb8d6" stroke="#2b3432" stroke-width="1.2"/>'
+  };
   const illGrid = (kind, map, cur, art, base) => `<div class="lib">${Object.entries(map).map(([k, n]) =>
-    `<button class="libi ${cur === k ? 'on' : ''}" data-ill="${kind}:${k}" title="${HP.esc(n)}"><svg viewBox="0 0 40 30">${base || ''}${art[k] || ''}</svg><span>${HP.esc(n)}</span></button>`).join('')}</div>`;
-  const fixGrid = (sel, cats) => Object.entries(HP.FIXCAT).filter(([c]) => cats.includes(c)).map(([c, cn]) => `<div class="dlgsub">${cn}</div><div class="lib">${Object.entries(HP.FIX).filter(([, T]) => T.cat === c).map(([k, T]) =>
-    `<button class="libi ${sel === k ? 'on' : ''}" data-ill="fix:${k}" title="${HP.esc(T.name)}"><svg viewBox="${-T.w / 2 - 0.08} ${-T.l / 2 - 0.08} ${T.w + 0.16} ${T.l + 0.16}"><g transform="scale(1,-1)" fill="#fff" stroke="#17695a" stroke-width="${Math.max(T.w, T.l) / 60}">${T.sym}</g></svg><span>${HP.esc(T.name)}</span></button>`).join('')}</div>`).join('');
+    `<button class="libi ${cur === k ? 'on' : ''}" data-ill="${kind}:${k}"><svg viewBox="0 0 40 30">${base || ''}${art[k] || ''}</svg><span>${HP.esc(n)}</span></button>`).join('')}</div>`;
+  const fixGrid = (sel, cats) => Object.entries(HP.FIXCAT).filter(([c]) => cats.includes(c)).map(([c, cn]) => `${cats.length > 1 ? `<div class="dlgsub">${cn}</div>` : ''}<div class="lib">${Object.entries(HP.FIX).filter(([, T]) => T.cat === c).map(([k, T]) =>
+    `<button class="libi ${sel === k ? 'on' : ''}" data-ill="fix:${k}">${HP.isoFixture(k)}<span>${HP.esc(T.name)}</span></button>`).join('')}</div>`).join('');
+  // Vistas isométricas de rejas, escaleras y piscinas, calculadas con su propia geometría
+  const safeIso = fn => { try { return fn(); } catch (e) { return '<svg viewBox="0 0 100 90" class="iso"></svg>'; } };
+  const artReja = () => Object.fromEntries(Object.keys(HP.REJA).filter(k => k !== 'persiana').map(k => [k, safeIso(() => HP.isoFaces([{ faces: HP.buildReja(k, { x: 0, y: 0 }, { x: 3, y: 0 }, { h: 1.1, sz: 0.012, sp: 0.12, z: 0 }), col: '#3d4447' }]))]));
+  const artStair = () => Object.fromEntries(Object.keys(HP.STAIRDEF).map(k => [k, safeIso(() => HP.isoFaces(HP.makeStairType({ x: 0, y: 0 }, { tipo: k, w: 0.9, h: 2.6, t: 0.28, dir: 'E', col: '#9aa5a9' })))]));
+  const artPool = () => Object.fromEntries(Object.keys(HP.POOLDEF).map(k => [k, safeIso(() => HP.isoFaces(HP.makePool({ x: 0, y: 0 }, { forma: k, w: 4, l: 8, prof: 1.5, col: '#5fb8d6' })))]));
+  // Columna cuadrada y redonda, y tanques, dibujados con su propia geometría 3D
+  const artColumn = () => Object.fromEntries([['cuadrada', false], ['redonda', true]].map(([k, rd]) => [k, safeIso(() => HP.isoFaces([{ faces: HP.buildSolid('columna', { x: 0, y: 0 }, 0, { w: 0.4, l: 0.4, h: 2.6, round: rd }), col: '#cfc9bb' }]))]));
+  const artTank = () => Object.fromEntries(HP.TANKS.map(T => [T.key, safeIso(() => HP.isoFaces([{ faces: HP.buildSolid('cilindro', { x: 0, y: 0 }, 0, { w: T.d, l: T.d, h: T.h, hollow: false }), col: '#b9c4c0' }]))]));
   function dlgHTML(t) {
-    const grid = t === 'door' ? illGrid('door', Object.fromEntries(Object.entries(HP.DOORDEF).map(([k, v]) => [k, v.name])), TO.door.style, Object.fromEntries(Object.entries(HP.DOORDEF).map(([k, v]) => [k, v.ico])), BASE_OPEN)
-      : t === 'reja' ? illGrid('reja', Object.fromEntries(Object.entries(HP.REJA).map(([k, v]) => [k, v.name])), TO.reja.tipo, Object.fromEntries(Object.entries(HP.REJA).map(([k, v]) => [k, v.ico])), '') : t === 'window' ? illGrid('window', HP.WIN, TO.window.style, ILL_WIN, BASE_OPEN)
-      : t === 'fixture' ? fixGrid(TO.fixture && TO.fixture.fix, ['san', 'coc', 'red']) : t === 'furniture' ? fixGrid(TO.furniture.fix, ['mob']) : t === 'solid' ? illGrid('solid', HP.SOLFIG, TO.solid.fig, ILL_SOL, '') : '';
-    return `<div class="dlgbar">${$('#optbar').innerHTML}</div>${grid}<div class="btns"><button class="btn pri" data-dlg="ok">Aceptar</button></div>`;
+    const grid = t === 'door' ? DOORGRP.map(([g, keys]) => `<div class="dlgsub">${g}</div>` + illGrid('door', Object.fromEntries(keys.map(k => [k, HP.DOORDEF[k].name])), TO.door.style, Object.fromEntries(keys.map(k => [k, HP.isoPreview('door', k)])), '')).join('')
+      : t === 'reja' ? illGrid('reja', Object.fromEntries(Object.entries(HP.REJA).filter(([k]) => k !== 'persiana').map(([k, v]) => [k, v.name])), TO.reja.tipo, artReja(), '') : t === 'window' ? WINGRP.map(([g, keys]) => `<div class="dlgsub">${g}</div>` + illGrid('window', Object.fromEntries(keys.map(k => [k, HP.WIN[k]])), TO.window.style, Object.fromEntries(keys.map(k => [k, HP.isoPreview('window', k)])), '')).join('')
+      : t === 'fixture' ? fixGrid(TO.fixture && TO.fixture.fix, ['san', 'coc', 'red']) : t === 'furniture' ? fixGrid(TO.furniture.fix, ['mob']) : t === 'stair' ? illGrid('stair', HP.STAIRDEF, TO.stair.tipo, artStair(), '') : t === 'pool' ? illGrid('pool', Object.fromEntries(Object.entries(HP.POOLDEF).map(([k, d]) => [k, d.name])), TO.pool.forma, artPool(), '') : t === 'solid' ? illGrid('solid', HP.SOLFIG, TO.solid.tankKey ? '' : TO.solid.fig, ILL_SOL, '') + '<div class="dlgsub">Tanques cilíndricos</div>' + illGrid('tank', Object.fromEntries(HP.TANKS.map(T => [T.key, T.name])), TO.solid.tankKey || '', artTank(), '')
+        : t === 'column' ? illGrid('column', { cuadrada: 'Cuadrada', redonda: 'Redonda' }, TO.column && TO.column.round ? 'redonda' : 'cuadrada', artColumn(), '') : '';
+    return `<div class="dlgbar">${$('#optbar').innerHTML.replace(/<span class="ttl"[^>]*>[^<]*<\/span>/, '')}</div>${grid}<div class="btns"><button class="btn pri" data-dlg="ok">Aceptar</button></div>`;
   }
   function renderDlg() { optbar(); $('#mBody').innerHTML = dlgHTML(dlgTool); }
-  function openDlg(t) { dlgTool = t; $('#mTitle').textContent = DLG[t] + ' · opciones'; renderDlg(); $('#modal').hidden = false; }
+  function openDlg(t) { dlgTool = t; $('#mTitle').innerHTML = `<span style="display:inline-flex;vertical-align:-6px;margin-right:8px;color:#17695a"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic(t) || ''}</svg></span>${HP.esc(DLG[t])}`; renderDlg(); $('#modal').hidden = false; }
   $('#mBody').addEventListener('change', e => { if (dlgTool && !$('#modal').hidden) optChange(e); });
   $('#mBody').addEventListener('click', e => {
     if (!dlgTool || $('#modal').hidden) return;
     if (e.target.closest('[data-dlg="ok"]')) { dlgTool = null; $('#modal').hidden = true; return; }
     const b = e.target.closest('[data-ill]');
-    if (b) { const [k, v] = b.dataset.ill.split(':'); optChange({ target: { dataset: { o: k === 'fix' ? 'fix' : k === 'solid' ? 'fig' : k === 'reja' ? 'tipo' : 'style' }, type: 'select-one', value: v } }); return; }
+    if (b) {
+      const [k, v] = b.dataset.ill.split(':');
+      if (k === 'column') { optChange({ target: { dataset: { o: 'round' }, type: 'checkbox', checked: v === 'redonda' } }); return; }
+      if (k === 'tank') {
+        const T = HP.TANKS.find(x => x.key === v); if (!T) return;
+        optChange({ target: { dataset: { o: 'fig' }, type: 'select-one', value: 'cilindro' } });
+        Object.assign(TO.solid, { w: T.d, l: T.d, h: T.h, hollow: false, tankKey: T.key, tank: T.name });
+        try { localStorage.setItem('civila3d.tools', JSON.stringify(TO)); } catch (er) {}
+        optbar(); plan.dirty = true; renderDlg(); return;
+      }
+      optChange({ target: { dataset: { o: k === 'fix' ? 'fix' : k === 'solid' ? 'fig' : k === 'reja' || k === 'stair' ? 'tipo' : k === 'pool' ? 'forma' : 'style' }, type: 'select-one', value: v } }); return;
+    }
     optClick(e);
   });
   $('#mClose').addEventListener('click', () => { dlgTool = null; });
+  $('#mBody').addEventListener('click', e => {
+    if (e.target.closest('[data-opk-close]')) { opPick = null; closeModal(); return; }
+    const b = e.target.closest('[data-opk]'); if (!b || !opPick) return;
+    const op = HP.findAny('opening', opPick); if (op) { op.style = b.dataset.opk; HP.commit(); }
+    opPick = null; closeModal(); e.stopPropagation();
+  });
   function setTool(t) {
     plan.setTool(t); $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-    $('#plan').style.cursor = t === 'select' ? 'default' : t === 'pan' ? 'grab' : 'crosshair';
+    $('#plan').style.cursor = t === 'select' || t === 'multi' ? 'default' : t === 'pan' ? 'grab' : 'crosshair';
     // herramientas de dibujo: el cuadro de opciones aparece al elegirlas; al aceptar, el puntero queda activo
     if (DLG_TOOLS.includes(t)) openDlg(t); else { dlgTool = null; optbar(); }
-    if (t !== 'select' && t !== 'pan' && $('#views').classList.contains('v-3d')) setView(innerWidth > 900 ? 'split' : '2d');
+    if (t !== 'select' && t !== 'multi' && t !== 'pan' && $('#views').classList.contains('v-3d')) setView(innerWidth > 900 ? 'split' : '2d');
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
   HP.on('chain', () => optbar());
@@ -341,17 +455,24 @@
   const inp = (f, v, step, lbl, full) => `<label class="${full ? 'full' : ''}">${lbl}<input type="number" step="${step}" data-f="${f}" value="${fmt(v, 3).replace(/\.?0+$/, '') || 0}"></label>`;
   const ro = (lbl, v, full) => `<label class="${full ? 'full' : ''}">${lbl}<div class="ro">${v}</div></label>`;
 
+  // Datos del plano y convenciones: ventana centrada (no ocupa el panel de propiedades)
+  function infoHTML() {
+    const campos = [['cliente', 'Cliente / propietario'], ['direccion', 'Dirección'], ['disenador', 'Diseñó'], ['matricula', 'Matrícula profesional'], ['plano', 'Código del plano']];
+    return `<div class="card"><h3>Datos del plano</h3><div class="fg">${campos.map(([k, l]) => `<label>${l}<input type="text" data-inf="${k}" value="${HP.esc(HP.P.info[k] || '')}"></label>`).join('')}</div></div>
+      <div class="card"><h3>Convenciones</h3><div class="legend">${Object.values(HP.SYS).map(s => `<span><i class="sw" style="background:${s.color}"></i>${s.short} · ${s.name}</span>`).join('')}</div></div>`;
+  }
+  // Vista previa de propiedades: 3D a la izquierda y planta a la derecha
+  const planFix = T => { const W = T.w || 0.5, L = T.l || 0.5, p = T.cat === 'mob' ? 0.12 + 0.35 * Math.max(W, L) : 0.08; return `<svg viewBox="${(-W / 2 - p).toFixed(3)} ${(-L / 2 - p).toFixed(3)} ${(W + 2 * p).toFixed(3)} ${(L + 2 * p).toFixed(3)}"><g fill="#ffffff" stroke="#2b3432" stroke-width=".012" stroke-linejoin="round">${T.sym || ''}</g></svg>`; };
+  const pvCard = (iso, plan) => { const fix = h => h.replace('<svg ', '<svg style="width:100%;height:auto" '); const fig = (h, cap) => `<figure style="margin:0;background:#f3f7f6;border:1px solid #d5e4df;border-radius:10px;padding:6px 6px 2px;text-align:center">${fix(h)}<figcaption style="font-size:11px;color:#5d6f6a">${cap}</figcaption></figure>`; return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px">${fig(iso, '3D')}${fig(plan, 'Planta')}</div>`; };
   function projectHTML() {
     const P = HP.P, q = HP.quantities();
     const tl = Object.values(q.pipes).reduce((s, t) => s + t.len, 0);
     const L = HP.curLv();
     return `<div class="card"><h3>Piso activo</h3><div class="fg"><label>Nombre<input type="text" data-lvf="name" value="${HP.esc(L.name)}"></label><label>Altura libre (m)<input type="number" step="0.05" data-lvf="h" value="${L.h}"></label>
       ${ro('Nivel de piso', 'N+' + L.z.toFixed(2))}${ro('Pisos del proyecto', HP.P.levels.length)}</div><div class="btns"><button class="btn" data-a="lvadd">Agregar piso</button><button class="btn" data-a="autodim">Acotar este piso</button>${HP.P.levels.length > 1 ? '<button class="btn del" data-a="lvdel">Eliminar este piso</button>' : ''}</div></div>
-      <div class="card"><h3>Datos del plano (rótulo)</h3><div class="fg">${[['cliente', 'Cliente / propietario'], ['direccion', 'Dirección'], ['disenador', 'Diseñó'], ['matricula', 'Matrícula profesional'], ['plano', 'Código del plano']].map(([k, l]) => `<label>${l}<input type="text" data-inf="${k}" value="${HP.esc(HP.P.info[k] || '')}"></label>`).join('')}</div></div>
       <div class="card"><h3>Resumen del proyecto</h3><div class="fg">
       ${ro('Muros', P.walls.length + ' · ' + q.walls.len.toFixed(1) + ' m')}${ro('Tuberías', P.pipes.length + ' · ' + tl.toFixed(1) + ' m')}
       ${ro('Aparatos', P.fixtures.length)}${ro('Puertas / ventanas', P.openings.length)}</div></div>
-      <div class="card"><h3>Convenciones</h3><div class="legend">${Object.values(HP.SYS).map(s => `<span><i class="sw" style="background:${s.color}"></i>${s.short} · ${s.name}</span>`).join('')}</div></div>
       <div class="card"><h3>Cómo trabajar</h3><div class="small">
       1. <b>Importa tu plano</b> (Archivo → DXF/DWG o imagen) o dibuja con <b>Muro</b> / <b>Recinto</b>.<br>
       2. Ubica <b>Puertas</b>, <b>Ventanas</b>, <b>Pisos</b> y <b>Aparatos</b> (se apoyan solos al muro).<br>
@@ -365,22 +486,22 @@
     switch (sel.kind) {
       case 'wall': {
         const L = HP.dist(o.a, o.b), ops = HP.P.openings.filter(x => x.wall === o.id).length;
-        return `<div class="card"><h3>Muro ${HP.P.walls.indexOf(o) + 1}</h3><div class="fg">
+        return `<div class="card"><h3>Muro ${HP.P.walls.indexOf(o) + 1}</h3>${pvCard(HP.isoFaces(HP.wallSolid(o)), HP.footSvg(HP.wallSolid(o)))}${wallPV(o)}<div class="fg">
           ${inp('len', L, 0.01, 'Longitud (m)')}${inp('h', o.h, 0.05, 'Altura (m)')}${inp('t', o.t, 0.01, 'Espesor (m)')}
           <label>Cara A<select data-f="mat">${matOpts(HP.WALLMAT, o.mat)}</select></label>${o.mat === 'pintura' ? `<label>Color A<input type="color" data-f="col" value="${o.col || '#f3efe6'}"></label>` : ''}
           <label>Cara B<select data-f="mat2">${matOpts(HP.WALLMAT, o.mat2 || o.mat)}</select></label>${(o.mat2 || o.mat) === 'pintura' ? `<label>Color B<input type="color" data-f="col2" value="${o.col2 || o.col || '#f3efe6'}"></label>` : ''}
-          ${ro('Área neta', (L * o.h - HP.P.openings.filter(x => x.wall === o.id).reduce((s, x) => s + x.w * Math.min(x.h, o.h), 0)).toFixed(2) + ' m²')}${ro('Vanos', ops)}
+          ${ro('Área neta', (L * o.h - HP.P.openings.filter(x => x.wall === o.id).reduce((s, x) => s + x.w * Math.min(x.h, o.h), 0)).toFixed(2) + ' m²')}${ro('Puertas y ventanas', ops)}
           ${inp('ax', o.a.x, 0.01, 'Inicio x')}${inp('ay', o.a.y, 0.01, 'Inicio y')}${inp('bx', o.b.x, 0.01, 'Fin x')}${inp('by', o.b.y, 0.01, 'Fin y')}
           </div><div class="btns">${del}</div></div>`;
       }
       case 'opening': {
         const w = HP.wallById(o.wall);
-        return `<div class="card"><h3>${o.type === 'door' ? 'Puerta' : 'Ventana'}</h3><div class="fg">
+        return `<div class="card"><h3>${o.type === 'door' ? 'Puerta' : 'Ventana'}</h3>${pvCard(HP.isoPreview(o.type === 'door' ? 'door' : 'window', o.style), HP.opPlanSvg(o, (w && w.t) || 0.15))}<div class="fg">
           <label>Tipo<select data-f="type"><option value="door" ${o.type === 'door' ? 'selected' : ''}>Puerta</option><option value="window" ${o.type === 'window' ? 'selected' : ''}>Ventana</option></select></label>
-          <label>Diseño<select data-f="style">${styOpts(o.type === 'door' ? HP.DOOR : HP.WIN, o.style)}</select></label><label>Marco<select data-f="frame">${frOpts(o.frame || (o.type === 'door' ? 'madera' : 'aluminio'))}</select></label>
+          ${frChips(o.frame || (o.type === 'door' ? 'madera' : 'aluminio'))}
           ${inp('w', o.w, 0.05, 'Ancho (m)')}${inp('h', o.h, 0.05, 'Alto (m)')}${o.type === 'window' ? inp('sill', o.sill, 0.05, 'Antepecho (m)') : inp('open', o.open ?? 35, 5, 'Apertura (°)')}
           ${inp('at', o.at, 0.01, 'Eje desde inicio del muro (m)', true)}${ro('Muro', w ? 'Muro ' + (HP.P.walls.indexOf(w) + 1) + ' · ' + HP.dist(w.a, w.b).toFixed(2) + ' m' : '–', true)}
-          </div><div class="btns">${o.type === 'door' ? '<button class="btn" data-a="flip">Invertir giro</button>' : ''}${del}</div></div>`;
+          </div><div class="btns"><button class="btn" data-a="design">Cambiar diseño</button>${o.type === 'door' ? '<button class="btn" data-a="flip">Invertir giro</button>' : ''}${del}</div></div>`;
       }
       case 'pipe': {
         const S = HP.SYS[o.sys], UD = HP.computeUD()[o.id], i = HP.P.pipes.indexOf(o) + 1;
@@ -390,6 +511,7 @@
           <label>Color<input type="color" data-f="col" value="${HP.pipeColor(o)}"></label>${ro('Piso', HP.esc((HP.lvById(o.lv) || {}).name || ''))}
           ${o.vert ? '' : inp('len', HP.pipeLenH(o), 0.01, 'Longitud planta (m)')}
           ${S.gravity && !o.vert ? inp('slope', o.slope, 0.1, 'Pendiente (%)') : ro('Longitud real', HP.pipeLen(o).toFixed(2) + ' m')}
+          <label class="ck"><input type="checkbox" data-f="enterrada" ${o.enterrada ? 'checked' : ''}> Enterrada en la placa</label>${o.enterrada ? inp('prof', o.prof ?? 0.1, 0.01, 'Profundidad bajo piso terminado (m)') : ''}
           ${inp('za', o.za, 0.01, 'Cota inicial (m)')}${zEdit ? inp('zb', o.zb, 0.01, 'Cota final (m)') : ro('Cota final', o.zb.toFixed(3) + ' m')}
           ${ro('Desnivel', (o.za - o.zb).toFixed(3) + ' m')}${S.gravity && !o.vert ? ro('Tubo lleno (Manning n=0.009)', (() => { const h = HP.hyd(o); return `V ${h.V.toFixed(2)} m/s · Q ${h.Q.toFixed(1)} L/s`; })(), true) : ''}
           ${ro('Ø exterior real', (HP.dOut(o.d) * 1000).toFixed(1) + ' mm')}${(() => {
@@ -403,34 +525,36 @@
       }
       case 'fixture': {
         const T = HP.FIX[o.type], out = HP.fixOutlet(o);
-        return `<div class="card"><h3>${T.name}</h3><div class="fg">
+        return `<div class="card"><h3>${T.name}</h3>${pvCard(HP.isoFixture(o.type), planFix(T))}<div class="fg">
           <label>Tipo<select data-f="type">${fixOpts(o.type)}</select></label>${inp('rot', o.rot || 0, 15, 'Rotación (°)')}
           ${inp('x', o.x, 0.01, 'x (m)')}${inp('y', o.y, 0.01, 'y (m)')}
-          ${T.box ? inp('depth', o.depth || 0.8, 0.05, 'Profundidad (m)') : ro('Unidades de descarga', T.ud ? T.ud + ' UD' : '–')}
-          ${ro('Ø mínimo sugerido', T.dmin ? HP.fmtD(T.dmin) : '–')}${ro('Salida (x, y)', out.x.toFixed(2) + ', ' + out.y.toFixed(2), true)}
-          </div><div class="btns"><button class="btn" data-a="rot90">Girar 90°</button><button class="btn" data-a="dup">Duplicar</button>${T.ud ? '<button class="btn pri" data-a="drawFrom">Trazar desagüe desde aquí</button>' : ''}${del}</div></div>`;
+          ${T.cat === 'mob' ? '' : (T.box ? inp('depth', o.depth || 0.8, 0.05, 'Profundidad (m)') : ro('Unidades de descarga', T.ud ? T.ud + ' UD' : '–'))}
+          ${HP.TAM[o.type] ? (() => { const L = HP.TAM[o.type], k = HP.tamSelected(o.type, o.aw, o.al); return `<label class="full">Tamaño<select data-f="tam">${L.map(([n, w, l], i) => `<option value="${w}|${l}"${i === k ? ' selected' : ''}>${n} · ${w.toFixed(2)} × ${l.toFixed(2)} m</option>`).join('')}</select></label>`; })() : inp('aw', o.aw || T.w, 0.01, 'Ancho (m)') + inp('al', o.al || T.l, 0.01, 'Largo (m)') + '<button class="btn" data-a="resetSize" style="grid-column:1/-1">Volver a medidas del catálogo</button>'}
+          ${T.cat === 'mob' ? '' : ro('Ø mínimo sugerido', T.dmin ? HP.fmtD(T.dmin) : '–') + ro('Salida (x, y)', out.x.toFixed(2) + ', ' + out.y.toFixed(2), true)}
+          </div><div class="btns"><button class="btn" data-a="rot90">Girar 90°</button>${T.ud ? '<button class="btn pri" data-a="drawFrom">Trazar desagüe desde aquí</button>' : ''}${del}</div></div>`;
       }
       case 'floor': {
         const a = Math.abs((o.x2 - o.x1) * (o.y2 - o.y1));
-        return `<div class="card"><h3>Piso</h3><div class="fg"><label class="full">Acabado<select data-f="mat">${matOpts(HP.FLOORMAT, o.mat)}</select></label>
+        return `<div class="card"><h3>Piso</h3>${pvCard(HP.isoFaces(HP.floorSolid(o)), HP.footSvg(HP.floorSolid(o)))}<div class="fg"><label class="full">Acabado<select data-f="mat">${matOpts(HP.FLOORMAT, o.mat)}</select></label>
           ${ro('Dimensiones', Math.abs(o.x2 - o.x1).toFixed(2) + ' × ' + Math.abs(o.y2 - o.y1).toFixed(2) + ' m')}${ro('Área', a.toFixed(2) + ' m²')}</div><div class="btns">${del}</div></div>`;
       }
       case 'solid': {
         const pts = HP.solidPts(o), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), zs = pts.map(q => q[2]), r = o.r || 0;
         const dim = `${(Math.max(...xs) - Math.min(...xs) + 2 * r).toFixed(2)} × ${(Math.max(...ys) - Math.min(...ys) + 2 * r).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs) + (o.kind === 'cyl' && Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]) > 0.01 ? 2 * r : 0)).toFixed(2)} m`;
-        return `<div class="card"><h3><i class="dot" style="background:${o.col}"></i>${HP.esc(o.name)}</h3><div class="fg"><label class="full">Nombre<input type="text" data-f="name" value="${HP.esc(o.name)}"></label>
+        return `<div class="card"><h3><i class="dot" style="background:${o.col}"></i>${HP.esc(o.name)}</h3>${pvCard(HP.isoFaces([o]), HP.footSvg([o]))}<div class="fg"><label class="full">Nombre<input type="text" data-f="name" value="${HP.esc(o.name)}"></label>
           <label>Color<input type="color" data-f="col" value="${o.col}"></label>${ro('Capa de origen', HP.esc(o.layer || '—'))}${ro('Dimensiones', dim, true)}${ro('Cota inferior', 'N' + (Math.min(...zs) >= 0 ? '+' : '') + Math.min(...zs).toFixed(2), false)}${ro('Cota superior', 'N+' + Math.max(...zs).toFixed(2))}</div>
           <p class="small">${o.user ? 'Sólido creado en Civil A3D. Puedes girarlo con Girar, copiarlo o eliminarlo.' : 'Elemento importado del DWG (sólido 3D). Se ve en 2D, 3D y en las exportaciones; para editar su forma, modifícalo en AutoCAD y vuelve a importarlo.'}</p><div class="btns">${del}</div></div>`;
       }
-      case 'dim': return `<div class="card"><h3>Cota</h3><div class="fg">${ro('Medida', HP.dist(o.a, o.b).toFixed(2) + ' m')}${inp('off', o.off, 0.1, 'Separación (m)')}</div><div class="btns">${del}</div></div>`;
-      case 'text': return `<div class="card"><h3>Texto</h3><div class="fg"><label class="full">Texto<input type="text" data-f="t" value="${HP.esc(o.t)}"></label>${inp('h', o.h || 0.2, 0.05, 'Altura (m)')}</div><div class="btns">${del}</div></div>`;
+      case 'dim': return `<div class="card"><h3>Cota</h3><div class="fg">${ro('Medida', HP.dist(o.a, o.b).toFixed(2) + ' m')}${inp('off', o.off, 0.1, 'Separación (m)')}${fontSel(o, '#5c6f6a')}</div><div class="btns">${del}</div></div>`;
+      case 'text': return `<div class="card"><h3>Texto</h3><div class="fg"><label class="full">Texto<input type="text" data-f="t" value="${HP.esc(o.t)}"></label>${inp('h', o.h || 0.2, 0.05, 'Altura (m)')}${fontSel(o, '#1d2b28')}</div><div class="btns">${del}</div></div>`;
     }
     return '';
   }
   $('#panel').addEventListener('change', e => {
     const f = e.target.dataset.f; if (!f || !sel) return;
     const o = HP.findAny(sel.kind, sel.id); if (!o) return;
-    let v = e.target.value; const num = parseFloat(String(v).replace(',', '.'));
+    if (f === 'tam') { const [w, l] = e.target.value.split('|').map(Number); o.aw = w; o.al = l; HP.commit(); plan.dirty = true; return renderPanel(); }
+    let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; const num = parseFloat(String(v).replace(',', '.'));
     const isNum = e.target.type === 'number' || f === 'd';
     if (isNum && isNaN(num)) return renderPanel();
     if (isNum) v = num;
@@ -456,10 +580,12 @@
       case 'flip': o.flip = !o.flip; HP.commit(); break;
       case 'sysc': delete o.col; HP.commit(); break;
       case 'dup': duplicate(); break;
+      case 'design': if (o) openOpPicker(o); break;
       case 'lvdel': delLevel(); break;
       case 'rev': { const t = o.a; o.a = o.b; o.b = t; if (HP.SYS[o.sys].gravity) { o.za = o.zb; HP.normPipe(o); } else { const z = o.za; o.za = o.zb; o.zb = z; } HP.commit(); break; }
       case 'prop': HP.propagate(o); HP.commit(); HP.toast('Cotas propagadas aguas abajo'); break;
       case 'rot90': o.rot = ((o.rot || 0) + 90) % 360; HP.commit(); break;
+      case 'resetSize': delete o.aw; delete o.al; HP.commit(); break;
       case 'drawFrom': { const p = HP.fixOutlet(o); setTool('pipe'); TO.pipe.sys = 'SAN'; TO.pipe.d = Math.max(HP.FIX[o.type].dmin, 1.5); optbar(); plan.chain = { mode: 'line', last: p, z: TO.pipe.z }; plan.hover = p; plan.dirty = true; optbar(); HP.toast('Toca el siguiente punto del desagüe'); if (innerWidth <= 900) $('#side').classList.remove('open'); break; }
       case 'csv': HP.download(HP.safeName() + '_cantidades.csv', HP.exportCSV(), 'text/csv'); break;
       case 'lvadd': addLevelDialog(); break;
@@ -475,7 +601,7 @@
     if (f === 'name') L.name = e.target.value || L.name; else { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0) { L.h = v; HP.restack(); } }
     HP.commit(); renderLevels();
   });
-  $('#panel').addEventListener('change', e => { const k = e.target.dataset.inf; if (!k) return; HP.P.info[k] = e.target.value; HP.commit(); setTitle(); });
+  document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.inf; if (!k) return; HP.P.info[k] = e.target.value; HP.commit(); setTitle(); });
   function delLevel() {
     const L = HP.curLv(); if (HP.P.levels.length < 2) return;
     ['walls', 'openings', 'pipes', 'fixtures', 'floors', 'dims', 'texts'].forEach(k => HP.P[k] = HP.P[k].filter(o => o.lv !== L.id));
@@ -511,7 +637,7 @@
   function tablesHTML() {
     const P = HP.P, UD = HP.computeUD();
     const c = (k, l, n) => `<button data-tt="${k}" class="${tableTab === k ? 'on' : ''}">${l}<b>${n}</b></button>`;
-    let h = `<div class="chips">${c('walls', 'Muros', P.walls.length)}${c('pipes', 'Tuberías', P.pipes.length)}${c('fix', 'Aparatos', P.fixtures.length)}${c('ops', 'Vanos', P.openings.length)}${c('floors', 'Pisos', P.floors.length)}${c('sum', 'Resumen', '∑')}</div>`;
+    let h = `<div class="chips">${c('walls', 'Muros', P.walls.length)}${c('pipes', 'Tuberías', P.pipes.length)}${c('fix', 'Aparatos', P.fixtures.length)}${c('ops', 'Puertas y ventanas', P.openings.length)}${c('floors', 'Pisos', P.floors.length)}${c('sum', 'Resumen', '∑')}</div>`;
     const S = (k, id) => sel && sel.kind === k && sel.id === id ? 'sel' : '';
     const row = (k, id, cells) => `<tr class="${S(k, id)}" data-sel="${k}:${id}">${cells.map(x => `<td>${x}</td>`).join('')}</tr>`;
     const tbl = (head, rows) => `<table class="t"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">Sin elementos</td></tr>`}</tbody></table>`;
@@ -621,35 +747,99 @@
   $('#bHelp').onclick = help;
   $('#pname').onchange = e => { HP.P.name = e.target.value || 'Proyecto'; HP.commit(); };
 
-  // ---------- Exportar: pregunta qué archivos, vistas y rótulo antes de generar ----------
+  // ---------- Exportar: se elige un tipo de archivo por exportación; las vistas 3D admiten varias ----------
   const EX_VIEWS = { iso: ['Isométrico', [45, 35.264]], persp: ['Perspectiva 3-4', [-35, 28]], front: ['Frente', [0, 8]], side: ['Lado', [90, 8]], top: ['Superior', [0, 89.9]], back: ['Atrás', [180, 20]] };
+  const EX_LAYERS = [['walls', 'Muros'], ['openings', 'Puertas y ventanas'], ['floors', 'Pisos'], ['fixtures', 'Aparatos sanitarios y cocina'], ['furniture', 'Mobiliario'], ['solids', 'Estructuras y sólidos'], ['fittings', 'Símbolos de accesorios'], ['labels', 'Etiquetas y cotas']];
+  // Cada grupo lista los tipos de archivo que la app genera: [clave, tipo, qué entrega]
+  const EX_GROUPS = {
+    '2d': [['hojapdf', 'PDF', 'Hoja con rótulo, lista para imprimir'], ['report', 'PDF', 'Reporte con plantas, isométricos y cantidades'], ['svg', 'SVG', 'Planta del piso activo'], ['dxf', 'DXF', 'AutoCAD 2D en metros'], ['dxfmm', 'DXF', 'AutoCAD 2D en milímetros'], ['isodxf', 'DXF', 'Isométricos de redes'], ['isosvg', 'SVG', 'Isométricos de redes']],
+    '3d': [['views', 'PNG', 'Vistas 3D marcadas, una imagen por vista'], ['dxf3d', 'DXF', 'AutoCAD 3D con caras por capas'], ['dae', 'DAE', 'SketchUp con texturas (zip)'], ['glb', 'GLB', 'glTF para Blender, Windows o web'], ['objzip', 'OBJ', 'OBJ + MTL + texturas (zip)']],
+    cant: [['cant_csv', 'CSV', 'Cantidades de obra por área (redes y muros por separado)'], ['apu_csv', 'CSV', 'APU: análisis de precios unitarios'], ['pres_csv', 'CSV', 'Presupuesto: cantidad, precio y total'], ['pres_pdf', 'PDF', 'Presupuesto para imprimir en A4']]
+  };
+  const EX_INFO = Object.fromEntries(Object.values(EX_GROUPS).flat().map(([k, t, d]) => [k, [t, d]]));
+  const jobLabel = k => k.startsWith('view:') ? 'Vista 3D · ' + EX_VIEWS[k.slice(5)][0] : (EX_INFO[k] || [, k])[1];
+  // Panel "Qué vas a exportar": muestra solo la exportación elegida
+  function refreshSummary() {
+    const body = $('#mBody'), box = body && body.querySelector('#cxFiles'); if (!box) return;
+    const sel = body.querySelector('[data-exr]:checked');
+    if (!sel) { box.innerHTML = `<b class="cxfiles-h">Qué vas a exportar</b><p class="cxnote">Elige un tipo de archivo.</p>`; return; }
+    const k = sel.dataset.exr, [t, d] = EX_INFO[k] || ['', k];
+    let extra = '';
+    if (k === 'views') { const n = body.querySelectorAll('[data-exv]:checked').length; extra = n ? ` · ${n} vista(s)` : ' · marca al menos una vista'; }
+    const lays = new Set([...body.querySelectorAll('[data-exl]:checked')].map(i => i.dataset.exl)).size;
+    box.innerHTML = `<b class="cxfiles-h">Qué vas a exportar</b>
+      <ul class="cxlist"><li><span class="cxtag">${t}</span><span>${HP.esc(d)}${extra}</span></li></ul>
+      <p class="cxnote">${HP.esc(HP.safeName())} · ${lays} capa(s)</p>`;
+  }
+  const grp = (titulo, items) => `<h4>${titulo}</h4><div class="exc">${items.map(([k, t, d]) => `<label class="ck"><input type="radio" name="ftype" data-exr="${k}"> <span><b>${t}</b> ${HP.esc(d)}</span></label>`).join('')}</div>`;
+  const layBlock = () => `<h4>Capas</h4><div class="cxsel"><button type="button" class="btn" data-cxlay="1">Todas</button><button type="button" class="btn" data-cxlay="0">Ninguna</button></div><div class="exc">${EX_LAYERS.map(([k, l]) => `<label class="ck"><input type="checkbox" data-exl="${k}" ${HP.layers[k] !== false ? 'checked' : ''}> <span>${l}</span></label>`).join('')}</div>`;
+  const viewsBlock = () => `<h4>Vistas 3D</h4><div class="cxsel"><button type="button" class="btn" data-cxview="1">Todas</button><button type="button" class="btn" data-cxview="0">Ninguna</button></div><div class="exc">${Object.entries(EX_VIEWS).map(([k, [n]]) => `<label class="ck"><input type="checkbox" data-exv="${k}"> <span>${n}</span></label>`).join('')}</div><div class="btns"><button class="btn" data-viewpdf>Ver PDF de las vistas</button></div>`;
   function openExport() {
     const I = HP.P.info || {};
-    const f = (k, l, v, w) => `<label>${l} <input type="text" data-ex="${k}" value="${HP.esc(v ?? '')}" style="${w ? 'width:' + w : ''}"></label>`;
-    const ck = (k, l) => `<label class="ck"><input type="checkbox" data-exc="${k}"> ${l}</label>`;
-    const EXL = [['walls', 'Muros'], ['openings', 'Puertas y ventanas'], ['floors', 'Pisos'], ['fixtures', 'Aparatos sanitarios y cocina'], ['furniture', 'Mobiliario'], ['solids', 'Estructuras y sólidos'], ['fittings', 'Símbolos de accesorios'], ['labels', 'Etiquetas y cotas']];
-    const lay = `<h4>Capas a incluir (solo se exportan las marcadas)</h4><div class="exc">${EXL.map(([k, l]) => `<label class="ck"><input type="checkbox" data-exl="${k}" ${HP.layers[k] !== false ? 'checked' : ''}> ${l}</label>`).join('')}</div>`;
-    modal('Exportar', `<div class="exg"><h4>Rótulo del plano (sale en el PDF, DXF y SVG)</h4><div class="fg">${f('proj', 'Proyecto', HP.P.name)}${f('viv', 'Vivienda / plano', I.vivienda)}${f('cli', 'Cliente', I.cliente)}${f('dir', 'Dirección', I.direccion)}${f('dis', 'Diseñó', I.disenador)}${f('mat', 'Matrícula', I.matricula)}${f('plano', 'Código del plano', I.plano)}${f('hoja', 'Número de hoja', I.hoja || '1', '70px')}</div>
-      ${lay}<h4>Planos 2D</h4><div class="exc">${ck('report', 'Reporte PDF (plantas, isométricos y cantidades)')}${ck('dxf', 'AutoCAD DXF 2D en metros')}${ck('dxfmm', 'AutoCAD DXF 2D en milímetros')}${ck('svg', 'Planta del piso activo (SVG)')}${ck('isodxf', 'Isométricos de redes (DXF)')}${ck('isosvg', 'Isométricos de redes (SVG)')}</div>
-      <h4>Modelo 3D editable</h4><div class="exc">${ck('dxf3d', 'AutoCAD DXF 3D (caras por capas)')}${ck('dae', 'SketchUp .dae con texturas (zip)')}${ck('glb', 'glTF .glb (Blender, Windows, web)')}${ck('objzip', 'OBJ + MTL + texturas (zip)')}</div>
-      <h4>Vistas 3D como imagen PNG</h4><div class="exc">${Object.entries(EX_VIEWS).map(([k, [n]]) => ck('view:' + k, n)).join('')}</div>
-      <div class="btns"><button class="btn pri" data-exgo>Exportar lo marcado</button></div></div>`);
+    const head = `<div class="cxhead"><div><b>${HP.esc(HP.P.name)}</b><span>${HP.esc(I.cliente || 'Sin cliente')} · hoja ${HP.esc(I.hoja || '1')}</span></div><button class="btn" data-cxinfo>Editar datos</button></div>`;
+    const TABS = [['plano', 'Rótulo'], ['2d', '2D'], ['3d', '3D'], ['cant', 'Presupuesto'], ['paq', 'Paquete']];
+    const pane = (k, html) => `<section data-cxpane="${k}"${k === 'plano' ? '' : ' hidden'}>${html}</section>`;
+    const body = `<div class="cxw">
+      <nav class="cxnav" aria-label="Secciones">${TABS.map(([k, l], i) => `<button type="button" data-cxtab="${k}" aria-selected="${i === 0}">${l}</button>`).join('')}</nav>
+      <div class="cxcfg">
+        ${pane('plano', `${head}${HP.sheetFormHTML()}`)}
+        ${pane('2d', `${grp('Archivos 2D', EX_GROUPS['2d'])}${layBlock()}`)}
+        ${pane('3d', `${grp('Archivos 3D', EX_GROUPS['3d'])}${viewsBlock()}${layBlock()}`)}
+        ${pane('cant', `${grp('APU, presupuesto y cantidades', EX_GROUPS.cant)}<div class="btns"><button class="btn" data-apu-open>Abrir presupuesto</button></div>`)}
+        ${pane('paq', `<h4>Paquete</h4><p class="cxnote">ZIP con carpetas 01 a 06, solo con lo que se genera.</p><div class="btns"><button class="btn pri" data-paq>Generar ZIP</button></div>`)}
+        <div class="cxfoot"><button class="btn pri" data-exgo>Exportar lo elegido</button></div>
+      </div>
+      <aside class="cxprev">
+        <div class="cxbar"><label>Vista <select data-cxzoom><option value="fit" selected>Ajustar</option><option value="70">70 %</option><option value="100">100 %</option><option value="130">130 %</option></select></label></div>
+        <div id="hojaPrev"></div>
+        <div id="cxFiles" class="cxfiles"></div>
+        <div id="cxChecks"></div>
+      </aside>
+    </div>`;
+    modal('Exportar', body);
+    $('#modal').classList.add('cx');
+    HP.sheetPreview($('#mBody'));
+    const first = $('#mBody').querySelector('[data-exr="hojapdf"]'); if (first) first.checked = true;
+    refreshSummary();
   }
+  async function viewsPreview() {
+    const keys = [...$('#mBody').querySelectorAll('[data-exv]:checked')].map(i => i.dataset.exv);
+    if (!keys.length) return HP.toast('Marca al menos una vista 3D');
+    HP.toast('Generando el PDF de las vistas…');
+    try {
+      const items = [];
+      for (const k of keys) {
+        const [nm, ang] = EX_VIEWS[k];
+        const c = await HP.canvasFromUrl(v3.snapshot(1400, 900, 2, ang));
+        const r = await HP.pdfFromCanvas(c, 841.89, 595.28);
+        items.push({ name: HP.safeName() + '_3D_' + nm.replace(/\W+/g, '_') + '.pdf', pdf: r.pdf, img: r.jpeg, note: 'Vista ' + nm + ' · A4 horizontal' });
+      }
+      HP.pdfPreview('Vistas 3D · PDF', items, () => openExport());
+    } catch (err) { HP.toast('No se pudo generar el PDF: ' + err.message); }
+  }
+  // Exporta solo el tipo elegido. Para repetir, se elige otro tipo y se vuelve a exportar.
   function runExport() {
-    const body = $('#mBody'), v = k => body.querySelector(`[data-ex="${k}"]`).value.trim(), P = HP.P;
-    const jobs = [...body.querySelectorAll('[data-exc]:checked')].map(i => i.dataset.exc);
-    if (!jobs.length) return HP.toast('Marca al menos un archivo o vista para exportar');
-    P.name = v('proj') || P.name; P.info = Object.assign(P.info || {}, { vivienda: v('viv'), cliente: v('cli'), direccion: v('dir'), disenador: v('dis'), matricula: v('mat'), plano: v('plano'), hoja: v('hoja') });
-    HP.commit(); $('#pname').value = P.name; setTitle(); closeModal();
+    const body = $('#mBody'), base = HP.safeName();
+    const sel = body.querySelector('[data-exr]:checked');
+    if (!sel) return HP.toast('Elige un tipo de archivo para exportar');
+    const k = sel.dataset.exr;
+    if (k === 'hojapdf') return HP.sheetPDF(body, () => openExport());
+    const jobs = k === 'views' ? [...body.querySelectorAll('[data-exv]:checked')].map(i => 'view:' + i.dataset.exv) : [k];
+    if (!jobs.length) return HP.toast('Marca al menos una vista 3D');
+    HP.commit(); closeModal();
     const savedL = Object.assign({}, HP.layers);
     body.querySelectorAll('[data-exl]').forEach(i => { HP.layers[i.dataset.exl] = i.checked; });
     syncLayers();
     setTimeout(() => { Object.assign(HP.layers, savedL); syncLayers(); plan.dirty = true; }, jobs.length * 500 + 1200);
     jobs.forEach((j, n) => setTimeout(() => {
-      if (j.startsWith('view:')) { const k = j.slice(5), [nm, ang] = EX_VIEWS[k]; HP.download(HP.safeName() + '_3D_' + nm.replace(/\W+/g, '_') + '.png', dataURLtoBlob(v3.snapshot(1400, 900, 2, ang))); }
+      HP.toast(`Exportando ${n + 1} de ${jobs.length}: ${jobLabel(j)}`);
+      if (j.startsWith('view:')) { const v = j.slice(5), [nm, ang] = EX_VIEWS[v]; HP.download(base + '_3D_' + nm.replace(/\W+/g, '_') + '.png', dataURLtoBlob(v3.snapshot(1400, 900, 2, ang))); }
+      else if (j === 'cant_csv') HP.download(base + '_cantidades.csv', HP.exportCSV(), 'text/csv');
+      else if (j === 'apu_csv') HP.download(base + '_APU.csv', HP.apuCSV(), 'text/csv');
+      else if (j === 'pres_csv') HP.download(base + '_presupuesto.csv', HP.presupuestoCSV(), 'text/csv');
+      else if (j === 'pres_pdf') { const f = HP.presupuestoPDFFile(); HP.download(f.name, f.pdf, 'application/pdf'); }
       else act(j);
     }, n * 500));
-    HP.toast(`Exportando ${jobs.length} archivo(s). Si el navegador pregunta, permite las descargas múltiples.`);
   }
   // coordenadas por teclado mientras se dibuja: x;y absoluta · @dx;dy relativa · @largo<ángulo
   $('#cmdXY').addEventListener('keydown', e => {
@@ -664,12 +854,29 @@
     plan.click(pt); plan.dirty = true; e.target.value = '';
     HP.toast(`Punto en x ${pt.x.toFixed(2)} · y ${pt.y.toFixed(2)} m`);
   });
-  $('#bExport').onclick = openExport;
-  $('#mBody').addEventListener('click', e => { if (e.target.closest('[data-exgo]')) runExport(); });
+  $('#bExport').onclick = () => openExport();
+  $('#mBody').addEventListener('click', e => {
+    const t = e.target, tb = t.closest('[data-cxtab]');
+    if (tb) { const k = tb.dataset.cxtab; $('#mBody').querySelectorAll('[data-cxtab]').forEach(x => x.setAttribute('aria-selected', x === tb)); $('#mBody').querySelectorAll('[data-cxpane]').forEach(s => { s.hidden = s.dataset.cxpane !== k; }); return; }
+    const cl = t.closest('[data-cxlay]'); if (cl) { const v = cl.dataset.cxlay === '1'; $('#mBody').querySelectorAll('[data-exl]').forEach(i => { i.checked = v; }); return refreshSummary(); }
+    const cv = t.closest('[data-cxview]'); if (cv) { const v = cv.dataset.cxview === '1'; $('#mBody').querySelectorAll('[data-exv]').forEach(i => { i.checked = v; }); return refreshSummary(); }
+    if (t.closest('[data-cxinfo]')) { closeModal(); $('#bInfo').click(); return; }
+    if (t.closest('[data-viewpdf]')) return viewsPreview();
+    if (t.closest('[data-exgo]')) return runExport();
+    if (t.closest('[data-apu-open]')) return HP.openAPU('pres');
+    if (t.closest('[data-paq]')) return HP.buildPaquete(v3, plan);
+  });
+  ['change', 'input'].forEach(ev => $('#mBody').addEventListener(ev, e => {
+    const t = e.target;
+    if (t.closest('[data-hoja],[data-cxzoom]')) HP.sheetPreview($('#mBody'));
+    if (t.dataset && t.dataset.exl) { const v = t.checked; $('#mBody').querySelectorAll(`[data-exl="${t.dataset.exl}"]`).forEach(i => { i.checked = v; }); }
+    if (t.closest('[data-hoja],[data-exr],[data-exl],[data-exv]')) refreshSummary();
+  }));
 
   function act(a) {
     switch (a) {
       case 'viewrot': plan.rotView(); break;
+      case 'ejemplo': HP.confirmBox('Casa de ejemplo', 'Se reemplazará el proyecto actual de este navegador. Guárdalo antes si lo necesitas (Archivo → Guardar proyecto).', 'Cargar la casa de ejemplo').then(ok => { if (ok) { HP.loadProject(HP.sampleHouse()); plan.fit(); v3.fit(); HP.toast('Casa de ejemplo 7 × 12 m cargada'); } }); break;
       case 'new': HP.confirmBox('Proyecto nuevo', 'Se borrará el proyecto actual de este navegador. Guárdalo antes si lo necesitas (Archivo → Guardar proyecto).', 'Crear proyecto nuevo').then(ok => { if (ok) { HP.loadProject(HP.newProject()); setTool('room'); HP.toast('Empieza con Recinto: toca dos esquinas opuestas'); } }); break;
       case 'open': $('#fJson').click(); break;
       case 'save': HP.download(HP.safeName() + '.hidroplan.json', JSON.stringify(HP.P), 'application/json'); break;
@@ -773,24 +980,31 @@
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? HP.redo() : HP.undo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); HP.redo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); act('save'); return; }
-    if (k === 'escape' || k === 'enter') { if (plan.chain || plan.calib) plan.finishChain(); else { HP.emit('select', null); setTool('select'); } }
-    if ((k === 'delete' || k === 'backspace') && sel) { HP.removeAny(sel.kind, sel.id); HP.emit('select', null); HP.commit(); }
+    if (k === 'escape' || k === 'enter') {
+      if (plan.chain || plan.calib) plan.finishChain();
+      else if (plan.mv || plan.tool === 'paste' || plan.tool === 'move') { plan.cancelMode(); if (k === 'escape') setTool('select'); }
+      else if (k === 'escape') { plan.group = []; HP.emit('select', null); setTool('select'); }
+    }
+    if ((k === 'delete' || k === 'backspace') && plan.groupRefs().length) { e.preventDefault(); plan.deleteGroup(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'c') { e.preventDefault(); plan.copyGroup(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'v') { e.preventDefault(); setTool('paste'); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'a') { e.preventDefault(); plan.selectAll(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); duplicate(); return; }
-    if (!e.ctrlKey && !e.metaKey && !e.altKey) { const m = { v: 'select', w: 'wall', p: 'pipe', d: 'door', n: 'window', a: 'fixture', b: 'riser', e: 'erase', c: 'dim', f: 'floor' }[k]; if (m) { setTool(m); return; } }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) { const m = { v: 'select', m: 'move', w: 'wall', p: 'pipe', d: 'door', n: 'window', a: 'fixture', b: 'riser', c: 'dim', f: 'floor' }[k]; if (m) { setTool(m); return; } }
     if (k === 'r' && sel && sel.kind === 'fixture') { const o = HP.findAny('fixture', sel.id); o.rot = ((o.rot || 0) + 90) % 360; HP.commit(); }
   });
 
   // ---------- inicio ----------
   let saved = null; try { saved = localStorage.getItem('civila3d.v3.autosave'); } catch (e) {}
-  try { if (saved && JSON.parse(saved).walls) HP.loadProject(JSON.parse(saved)); else HP.loadProject(HP.newProject()); }
-  catch (e) { HP.loadProject(HP.newProject()); }
+  try { if (saved && JSON.parse(saved).walls) HP.loadProject(JSON.parse(saved)); else HP.loadProject(HP.sampleHouse()); }
+  catch (e) { HP.loadProject(HP.sampleHouse()); }
   // estado vacío: invitación a empezar
   const isEmpty = () => !HP.P.walls.length && !HP.P.pipes.length && !(HP.P.solids || []).length && !HP.P.fixtures.length && !HP.P.ref.segs.length && !HP.P.bg;
   const updEmpty = () => { $('#empty').hidden = !isEmpty(); };
   HP.on('change', updEmpty); HP.on('load', updEmpty); updEmpty();
   $('#empty').addEventListener('click', e => { const b = e.target.closest('[data-start]'); if (!b) return; const k = b.dataset.start;
     if (k === 'room' || k === 'wall') { setTool(k); HP.toast(k === 'room' ? 'Toca dos esquinas opuestas del recinto' : 'Toca punto a punto; doble toque para terminar'); $('#empty').hidden = true; }
-    else act({ open: 'open', cad: 'importcad', img: 'importimg' }[k]); });
+    else act({ open: 'open', cad: 'importcad', img: 'importimg', ejemplo: 'ejemplo' }[k]); });
   setTool('select'); setView(innerWidth > 900 ? 'split' : (isEmpty() ? '2d' : '3d')); renderTabs();
   requestAnimationFrame(() => { plan.fit(); v3.fit(); if ($('#plan').clientWidth) plan._fitted = true; });
 })(window.HP);

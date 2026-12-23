@@ -211,6 +211,8 @@
           const ta = Math.min(trim[p.id + 'a'] || 0, L0 * 0.45), tb = Math.min(trim[p.id + 'b'] || 0, L0 * 0.45);
           A = A.map((c, k) => c + u[k] * ta); B = B.map((c, k) => c - u[k] * tb); }
         tube(A, B, r, col, ref, 'RED_' + p.sys);
+        // tubería enterrada: guía fina sobre la placa para ubicarla en 3D (el tubo real queda bajo el piso)
+        if (p.enterrada) { const gA = [A[0], A[1], oz + 0.012], gB = [B[0], B[1], oz + 0.012]; tube(gA, gB, 0.025, '#e0a800', ref, 'RED_' + p.sys); }
         // uniones cada 6 m
         const L = HP.pipeLen(p);
         if (o.fittings) for (let k = 6; k < L - 0.2; k += 6) { const t = k / L, c = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t], d = [(B[0] - A[0]) / L * 0.05, (B[1] - A[1]) / L * 0.05, (B[2] - A[2]) / L * 0.05];
@@ -221,8 +223,9 @@
         if (!HP.layers[nd.sys]) return;
         const lvp = P.pipes.find(p => p.sys === nd.sys && (HP.dist(p.a, nd) < 0.05 || HP.dist(p.b, nd) < 0.05 || HP.projSeg(nd, p.a, p.b).d < 0.05));
         if (lvp && !lvOn(lvp.lv)) return;
-        const col = rgbaHex(lvp ? HP.pipeColor(lvp) : HP.sysColor(nd.sys), 1.12), cat = 'ACC_' + nd.sys;
-        const rm = HP.dOut(nd.d) / 2;
+        // accesorios: tono un poco más oscuro y cuerpo más grueso que el tubo, para que se lean como piezas aparte
+        const col = rgbaHex(lvp ? HP.pipeColor(lvp) : HP.sysColor(nd.sys), 0.8), cat = 'ACC_' + nd.sys;
+        const rm = HP.dOut(nd.d) / 2 * 1.3;
         if (nd.kind === 'end') { prims.push({ k: 'b', p: [nd.x, nd.y, nd.z], r: rm * 1.05, col, cat, fit: true }); return; }
         if (nd.kind === 'union') return;
         if (nd.R) { // codo curvo (Bézier cuadrática entre los dos tubos recortados)
@@ -233,8 +236,8 @@
           return;
         }
         nd.dirs.forEach(dr => {
-          const r = HP.dOut(dr.d) / 2, Ls = Math.max(0.04, r * 2.2);
-          prims.push({ k: 't', a: [nd.x, nd.y, nd.z], b: [nd.x + dr.v[0] * Ls, nd.y + dr.v[1] * Ls, nd.z + dr.v[2] * Ls], r: r * 1.22, col, cat, fit: true });
+          const r = HP.dOut(dr.d) / 2 * 1.3, Ls = Math.max(0.1, r * 4);
+          prims.push({ k: 't', a: [nd.x, nd.y, nd.z], b: [nd.x + dr.v[0] * Ls, nd.y + dr.v[1] * Ls, nd.z + dr.v[2] * Ls], r: r * 1.1, col, cat, fit: true });
         });
         prims.push({ k: 'b', p: [nd.x, nd.y, nd.z], r: rm * 1.28, col, cat, fit: true });
       });
@@ -301,7 +304,7 @@
         box(w.a, u, n, s0, s1, -d, d, Z(zt - fw), Z(zt), frameM);
         box(w.a, u, n, s0, s0 + fw, -d, d, Z(zb + fw), Z(zt - fw), frameM);
         box(w.a, u, n, s1 - fw, s1, -d, d, Z(zb + fw), Z(zt - fw), frameM);
-        const g0 = s0 + fw, g1 = s1 - fw, h0 = zb + fw, h1 = zt - fw, st = op.style || 'corrediza';
+        const g0 = s0 + fw, g1 = s1 - fw, h0 = zb + fw, h1 = zt - fw, st = (op.style === 'persiana' ? 'celosia' : op.style) || 'corrediza';
         if (st === 'corrediza') {
           const m = (g0 + g1) / 2;
           vplate(w.a, u, n, -0.012, g0, m + 0.03, Z(h0), Z(h1), glassM); vplate(w.a, u, n, 0.012, m - 0.03, g1, Z(h0), Z(h1), glassM);
@@ -320,6 +323,33 @@
           for (let i = 0; i < N; i++) { const z = h0 + (h1 - h0) * (i + 0.5) / N; const A = { x: w.a.x + u.x * g0, y: w.a.y + u.y * g0 }, B = { x: w.a.x + u.x * g1, y: w.a.y + u.y * g1 };
             Q([[A.x - n.x * 0.035, A.y - n.y * 0.035, Z(z - 0.035)], [B.x - n.x * 0.035, B.y - n.y * 0.035, Z(z - 0.035)], [B.x + n.x * 0.035, B.y + n.y * 0.035, Z(z + 0.035)], [A.x + n.x * 0.035, A.y + n.y * 0.035, Z(z + 0.035)]], Object.assign({ n: [-n.x * .7, -n.y * .7, .7], u0: 0, v0: 0 }, glassM)); }
           box(w.a, u, n, (g0 + g1) / 2 - 0.015, (g0 + g1) / 2 + 0.015, -d, d, Z(h0), Z(h1), frameM);
+        } else if (st === 'guillotina') {
+          const zm = (h0 + h1) / 2;   // dos hojas verticales: una sobre la otra con riel en medio
+          vplate(w.a, u, n, -0.012, g0, g1, Z(h0), Z(zm - 0.02), glassM); vplate(w.a, u, n, 0.012, g0, g1, Z(zm + 0.02), Z(h1), glassM);
+          box(w.a, u, n, g0, g1, -d, d, Z(zm - 0.02), Z(zm + 0.02), frameM);
+        } else if (st === 'oscilo') {
+          vplate(w.a, u, n, 0, g0, g1, Z(h0), Z(h1), glassM);
+          box(w.a, u, n, g0, g1, -d, d, Z(h0), Z(h0 + 0.03), frameM);
+          box(w.a, u, n, (g0 + g1) / 2 - 0.04, (g0 + g1) / 2 + 0.04, -d - 0.015, -d, Z(h0 + 0.1), Z(h0 + 0.16), Object.assign({}, frameM, { col: '#5b6265' }));
+        } else if (st === 'francesa') {
+          const m = (g0 + g1) / 2;   // dos hojas batientes que se encuentran en el centro
+          vplate(w.a, u, n, -0.012, g0, m + 0.03, Z(h0), Z(h1), glassM); vplate(w.a, u, n, 0.012, m - 0.03, g1, Z(h0), Z(h1), glassM);
+          box(w.a, u, n, m - 0.03, m + 0.03, -d, d, Z(h0), Z(h1), frameM);
+          box(w.a, u, n, m - 0.06, m - 0.03, -d - 0.02, -d, Z((h0 + h1) / 2 - 0.01), Z((h0 + h1) / 2 + 0.01), Object.assign({}, frameM, { col: '#5b6265' }));
+        } else if (st === 'ventanal') {
+          const a1 = g0 + (g1 - g0) / 3, b1 = g0 + 2 * (g1 - g0) / 3;   // fijo al centro, corredizas a los lados
+          vplate(w.a, u, n, 0, a1 + 0.02, b1 - 0.02, Z(h0), Z(h1), glassM);
+          vplate(w.a, u, n, -0.012, g0, b1 + 0.03, Z(h0), Z(h1), glassM); vplate(w.a, u, n, 0.012, a1 - 0.03, g1, Z(h0), Z(h1), glassM);
+          box(w.a, u, n, a1 - 0.02, a1 + 0.02, -d, d, Z(h0), Z(h1), frameM); box(w.a, u, n, b1 - 0.02, b1 + 0.02, -d, d, Z(h0), Z(h1), frameM);
+        } else if (st === 'basculante') {
+          const zm = h0 + (h1 - h0) * 0.5;   // hoja inferior que se abre hacia afuera
+          vplate(w.a, u, n, 0, g0, g1, Z(zm + 0.02), Z(h1), glassM);
+          vplate(w.a, u, n, -0.07, g0, g1, Z(h0), Z(zm - 0.02), glassM);
+          box(w.a, u, n, g0, g1, -d, d, Z(zm - 0.02), Z(zm + 0.02), frameM);
+        } else if (st === 'pivotante') {
+          vplate(w.a, u, n, 0, g0, g1, Z(h0), Z(h1), glassM);
+          box(w.a, u, n, (g0 + g1) / 2 - 0.02, (g0 + g1) / 2 + 0.02, -d, d, Z(h0), Z(h1), frameM);
+          box(w.a, u, n, g0, g1, -d, d, Z(h1 - 0.02), Z(h1), frameM);
         } else if (st === 'reja') {
           vplate(w.a, u, n, 0, g0, g1, Z(h0), Z(h1), glassM);
           const tb = -ht - 0.03, k = Math.max(2, Math.round((g1 - g0) / 0.12));
@@ -429,6 +459,8 @@
       });
       items.sort((x, y) => y.dep - x.dep);
       this.picks = [];
+      // contorno de la selección: se dibuja junto a su cara, así queda oculto cuando otro elemento está delante
+      const selHit = ref => !!(this.sel && ref && ref.kind === this.sel.kind && ref.id === this.sel.id);
       const s = this.cam.s, edges = real && o.edges;
       for (const it of items) {
         const pr = it.pr;
@@ -474,6 +506,7 @@
           }
           g.globalAlpha = 1;
           if (pr.ref) this.picks.push({ ref: pr.ref, poly: sp });
+          if (selHit(pr.ref)) { g.globalAlpha = 0.95; g.strokeStyle = '#ffb020'; g.lineWidth = 2.2; this._poly(g, sp); g.stroke(); g.globalAlpha = 1; }
         } else if (pr.k === 't') {
           const f = persp ? (this.cam.dist / Math.max(1, this.cam.dist + (it.a[2] + it.b[2]) / 2)) : 1;
           const w = Math.max(xray ? 1.6 : 1.2, pr.r * 2 * s * f), [a, bb] = [it.a, it.b];
@@ -488,6 +521,7 @@
           if (pr.fit && !pr.bend && w > 4) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 0.8; g.lineCap = 'butt';
             const px = -dy / l * w / 2, py = dx / l * w / 2; g.beginPath(); g.moveTo(bb[0] + px, bb[1] + py); g.lineTo(bb[0] - px, bb[1] - py); g.stroke(); }
           if (pr.ref) this.picks.push({ ref: pr.ref, seg: [a, bb], w });
+          if (selHit(pr.ref)) { g.strokeStyle = '#ffb020'; g.lineWidth = w + 5; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(bb[0], bb[1]); g.stroke(); g.globalAlpha = 1; }
         } else if (pr.k === 'b') {
           const f = persp ? (this.cam.dist / Math.max(1, this.cam.dist + it.a[2])) : 1;
           const r = Math.max(1, pr.r * s * f), a = it.a;
@@ -495,15 +529,6 @@
           gr.addColorStop(0, rgba(pr.col, 1.45, 1)); gr.addColorStop(1, rgba(pr.col, 0.62, 1));
           g.fillStyle = gr; g.beginPath(); g.arc(a[0], a[1], r, 0, Math.PI * 2); g.fill();
         }
-      }
-      if (this.sel) {
-        g.strokeStyle = '#ffb020'; g.lineWidth = 2.2;
-        this.picks.forEach(pk => {
-          if (pk.ref.kind !== this.sel.kind || pk.ref.id !== this.sel.id) return;
-          if (pk.poly) { g.globalAlpha = 0.95; this._poly(g, pk.poly); g.stroke(); }
-          else { g.globalAlpha = 0.45; g.lineWidth = pk.w + 5; g.beginPath(); g.moveTo(...pk.seg[0]); g.lineTo(...pk.seg[1]); g.stroke(); g.lineWidth = 2.2; }
-        });
-        g.globalAlpha = 1;
       }
       g.save(); g.setLineDash([4, 3]); g.lineWidth = 1;
       this.prims.forEach(l => { if (l.k !== 'ln') return; const a = this.proj(...l.a), b2 = this.proj(...l.b);

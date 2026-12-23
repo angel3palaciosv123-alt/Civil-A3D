@@ -493,3 +493,95 @@ body.offA #pane2d .lvbar{left:42px}
   #ribbon .rb{padding:6px 8px}
   #mLay{position:fixed;left:8px;right:8px;top:112px;width:auto}
 }
+/* ---------- cinta de edición: si no cabe en una fila, baja a una segunda fila (Revisión siempre visible) ---------- */
+@media (max-width:1180px){
+  #ribbon{height:auto;min-height:46px;flex-wrap:wrap;overflow:visible;row-gap:2px;padding:4px 8px}
+  #ribbon .rsep{display:none}
+}
+@media (max-width:900px){
+  #top{overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+  #top::-webkit-scrollbar{display:none}
+  #top>*{flex:0 0 auto}
+  .pname{flex:0 0 130px;width:130px;min-width:0}
+  #ribbon{height:auto;min-height:44px;flex-wrap:wrap;overflow:visible;gap:2px;padding:4px 6px;row-gap:2px}
+  #ribbon .rb{padding:5px 7px;font-size:11px}
+  #ribbon .rsep{display:none}
+}
+
+/* Pestañas plegables (Arquitectura / Redes): cuando están contraídas no deben quedar encima de la vista.
+   La vista reserva el ancho de la franja; al desplegar una pestaña, ella sí se pone encima. */
+#views{padding-left:36px;box-sizing:border-box}
+#views.v-2d,#views.v-3d{padding-left:36px}
+
+/* ---------- Centro de exportación: espacio de trabajo (navegación · configuración · vista previa) ---------- */
+#modal.cx .mbox{width:min(1280px,97vw);max-width:97vw;height:min(860px,92vh);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:0}
+#modal.cx #mBody{flex:1;min-height:0;padding:0;overflow:hidden}
+.cxw{display:grid;grid-template-columns:190px minmax(300px,400px) minmax(0,1fr);height:100%;min-height:0}
+.cxnav{display:flex;flex-direction:column;gap:4px;padding:14px 10px;background:#f4f9f7;border-right:1px solid #dfeae6;overflow:auto}
+.cxnav button{text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;color:#1d2b28;cursor:pointer}
+.cxnav button:hover{background:#e6f1ed}
+.cxnav button[aria-selected="true"]{background:#0f4d42;color:#fff;font-weight:600}
+.cxcfg{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:16px 18px;border-right:1px solid #dfeae6;background:#fff}
+.cxcfg section{display:block}
+.cxcfg section[hidden]{display:none}
+.cxcfg .fg{grid-template-columns:1fr;gap:8px}
+.cxcfg h4{margin:14px 0 8px;font-size:13px;color:#0f4d42}
+.cxcfg h4:first-child{margin-top:0}
+.cxnote{margin:4px 0 10px;font-size:13px;color:#5d6f6a;line-height:1.5}
+.cxcfg .exc{grid-template-columns:1fr}
+.cxfoot{position:sticky;bottom:-16px;margin:auto -18px -16px;padding:12px 18px;background:#fff;border-top:1px solid #dfeae6}
+.cxfoot .btn{width:100%}
+.cxprev{display:flex;flex-direction:column;min-height:0;padding:14px;background:#eef5f3;overflow:hidden}
+.cxbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cxbar label{font-size:13px;color:#1d2b28;display:flex;gap:8px;align-items:center}
+#hojaPrev{flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+#hojaPrev iframe{max-width:none}
+#cxChecks{flex:0 0 auto;background:#fff;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px;max-height:150px;overflow:auto}
+@media (max-width:900px){
+  .cxw{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);overflow:auto}
+  .cxnav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #dfeae6}
+  .cxnav button{white-space:nowrap}
+  .cxcfg{border-right:0;border-bottom:1px solid #dfeae6}
+}
+
+/* ---------- Centro de exportación: interacción y animaciones ---------- */
+.cxnav button{transition:background .2s ease,color .2s ease,transform .15s ease}
+.cxnav button:active{transform:scale(.98)}
+.cxcfg section:not([hidden]){animation:cxIn .28s ease both}
+@keyframes cxIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cxcfg .ck{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.cxcfg .ck:has(input:checked){background:#e6f3ef;border-color:#17695a;box-shadow:0 0 0 3px rgba(23,105,90,.10)}
+.cxcfg .ck input{accent-color:#0f4d42}
+.cxsel{display:flex;gap:8px;margin:0 0 10px}
+.cxsel .btn{padding:6px 12px;font-size:12px}
+.cxinfo{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0 0 10px}
+.cxinfo div{background:#f4f9f7;border-radius:8px;padding:6px 9px;min-width:0}
+.cxinfo dt{font-size:11px;color:#5d6f6a;text-transform:none;letter-spacing:0}
+.cxinfo dd{margin:2px 0 0;font-size:13px;color:#1d2b28;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cxfiles{flex:0 0 auto;background:#fff;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;max-height:200px;overflow:auto}
+.cxfiles-h{color:#0f4d42}
+.cxlist{list-style:none;padding:0;margin:8px 0 4px;display:grid;gap:6px}
+.cxlist li{display:flex;align-items:center;gap:8px;animation:cxIn .25s ease both}
+.cxtag{display:inline-block;min-width:44px;text-align:center;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;color:#fff;background:#0f4d42;flex:0 0 auto}
+.cxfiles .cxnote{margin:6px 0 0;font-size:12px}
+.cxfoot{transition:box-shadow .2s ease}
+.cxfoot:hover{box-shadow:0 -6px 16px rgba(15,77,66,.08)}
+@media (prefers-reduced-motion: reduce){.cxcfg section,.cxlist li{animation:none}.cxnav button,.cxcfg .ck{transition:none}}
+
+/* ---------- Vista previa de PDF (vistas 3D, hoja, presupuesto) ---------- */
+#modal.pv .mbox{width:min(1000px,96vw);max-width:96vw;max-height:92vh}
+#modal.pv #mBody{overflow:auto;padding:14px 16px}
+.pvgal{display:grid;gap:16px}
+.pvit{margin:0;background:#f4f9f7;border:1px solid #d5e4df;border-radius:12px;padding:10px;animation:cxIn .3s ease both}
+.pvview{background:#fff;border-radius:8px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:120px}
+.pvview img{display:block;max-width:100%;height:auto}
+.pvview iframe{width:100%;height:min(62vh,560px);border:0;display:block}
+.pvit figcaption{display:grid;gap:4px;margin-top:10px}
+.pvnote{font-size:12px;color:#5d6f6a}
+.pvbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+
+/* Encabezado compacto del centro de exportación */
+.cxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f4f9f7;border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.cxhead span{display:block;font-size:12px;color:#5d6f6a;margin-top:2px}
+.apu-t tr.sec td{background:#e8f3ef;color:#0f4d42;font-weight:700;font-size:12px}
+.apu-t td.c{text-align:center}

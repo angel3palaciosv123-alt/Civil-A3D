@@ -8,6 +8,7 @@
     constructor(svg) {
       this.svg = svg; this.view = { cx: 4, cy: 3.5, k: 60 };
       this.tool = 'select'; this.opt = {}; this.chain = null; this.hover = null; this.sel = null; this.drag = null;
+      this.group = []; this.box = null; this.mv = null; this._ptype = 'mouse'; this._shift = false;
       this.W = 800; this.H = 600; this.dirty = true;
       this._bind(); this._loop();
     }
@@ -22,7 +23,7 @@
       this.view.k = Math.max(4, Math.min(600, Math.min(W / ((b.x1 - b.x0) + 2), H / ((b.y1 - b.y0) + 2))));
       this.dirty = true;
     }
-    setTool(t) { this.tool = t; this.chain = null; this.calib = null; this.dirty = true; HP.emit('chain', null); }
+    setTool(t) { this.tool = t; this.chain = null; this.calib = null; this.mv = null; this.box = null; this.dirty = true; HP.emit('chain', null); }
 
     // ---------- dibujo ----------
     _loop() { const f = () => { if (this.dirty && this.svg.clientWidth) { this.dirty = false; this.render(); } requestAnimationFrame(f); }; requestAnimationFrame(f); }
@@ -34,7 +35,7 @@
     }
     svgBody(clean, allLv) {
       const P = allLv ? HP.P : HP.vis(), k = this.view.k, X = x => this.sx(x).toFixed(1), Y = y => this.sy(y).toFixed(1);
-      const s = this.sel, isSel = (kind, id) => s && s.kind === kind && s.id === id;
+      const s = this.sel, G = this.group || [], isSel = (kind, id) => (s && s.kind === kind && s.id === id) || G.some(g => g.kind === kind && g.id === id);
       const lay = HP.layers || {}, out = [];
       out.push(`<defs><pattern id="hatchW" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3f4d49"/><path d="M0 0V6" stroke="#8fa39d" stroke-width="1"/></pattern><pattern id="hatchL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#8a4f37"/><path d="M0 0V7" stroke="#c98d6e" stroke-width="1.2"/></pattern></defs>`);
       out.push(`<rect x="0" y="0" width="${this.W}" height="${this.H}" fill="#fbfdfc"/>`);
@@ -91,7 +92,9 @@
         } else {
           let d = '';
           (so.faces || []).filter(f => f.n && Math.abs(f.n[2]) > 0.9).forEach(f => f.loops.forEach(L => { d += 'M' + L.map(q => `${X(q[0])} ${Y(q[1])}`).join('L') + 'Z'; }));
-          if (d) out.push(`<path d="${d}" fill="${so.col}" fill-opacity=".22" fill-rule="evenodd" stroke="${st}" stroke-width="${sw}"/>`);
+          // rejas: barras y postes en sólido oscuro (como el dibujo técnico), con una línea de eje entre extremos
+          if (so.reja && d) out.push(`<path d="${d}" fill="${sel ? '#ffb020' : so.col}" fill-opacity=".92" stroke="${sel ? '#ffb020' : so.col}" stroke-width="${Math.max(1.5, sw * 1.2)}"/>`);
+          else if (d) out.push(`<path d="${d}" fill="${so.col}" fill-opacity=".22" fill-rule="evenodd" stroke="${st}" stroke-width="${sw}"/>`);
         }
         const pts = HP.solidPts(so); if (k > 28 && pts.length && !/Columna|Aspersor/.test(so.name)) {
           const cx = pts.reduce((s2, q) => s2 + q[0], 0) / pts.length, cy = pts.reduce((s2, q) => s2 + q[1], 0) / pts.length;
@@ -120,18 +123,32 @@
           const A = { x: w.a.x + u.x * s0, y: w.a.y + u.y * s0 }, B = { x: w.a.x + u.x * s1, y: w.a.y + u.y * s1 };
           const col = isSel('opening', o.id) ? '#ffb020' : '#2b3633';
           if (o.type === 'window') {
-            out.push(`<path d="M${X(A.x + n.x)} ${Y(A.y + n.y)}L${X(B.x + n.x)} ${Y(B.y + n.y)}M${X(A.x - n.x)} ${Y(A.y - n.y)}L${X(B.x - n.x)} ${Y(B.y - n.y)}" stroke="${col}" stroke-width="1"/>`);
-            const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, q = 0.25;
-            if ((o.style || 'corrediza') === 'corrediza') out.push(`<path d="M${X(A.x + n.x * q)} ${Y(A.y + n.y * q)}L${X(M.x + u.x * 0.05 + n.x * q)} ${Y(M.y + u.y * 0.05 + n.y * q)}M${X(M.x - u.x * 0.05 - n.x * q)} ${Y(M.y - u.y * 0.05 - n.y * q)}L${X(B.x - n.x * q)} ${Y(B.y - n.y * q)}" stroke="#4b9ec4" stroke-width="2"/>`);
-            else out.push(`<path d="M${X(A.x)} ${Y(A.y)}L${X(B.x)} ${Y(B.y)}" stroke="#4b9ec4" stroke-width="2"/>`);
-            if (o.style === 'batiente') out.push(`<path d="M${X(M.x + n.x)} ${Y(M.y + n.y)}L${X(M.x - n.x)} ${Y(M.y - n.y)}" stroke="${col}" stroke-width="1.4"/>`);
-            out.push(`<path d="M${X(A.x + n.x)} ${Y(A.y + n.y)}L${X(A.x - n.x)} ${Y(A.y - n.y)}M${X(B.x + n.x)} ${Y(B.y + n.y)}L${X(B.x - n.x)} ${Y(B.y - n.y)}" stroke="${col}" stroke-width="1.4"/>`);
+            // símbolo de planta según el diseño (HP.winPlanPaths, compartido con las vistas previas)
+            const TT = (s2, f) => [X(A.x + u.x * s2 + n.x * f), Y(A.y + u.y * s2 + n.y * f)];
+            HP.winPlanPaths(o.style || 'corrediza', o.w, TT).forEach(p2 => out.push(`<path d="${p2.d}" fill="none" stroke="${p2.blue ? '#4b9ec4' : col}" stroke-width="${(p2.sw * (p2.blue ? 2 : 1.2)).toFixed(1)}"${p2.dash ? ` stroke-dasharray="${p2.dash}"` : ''}/>`));
           } else {
             const nn = { x: n.x / (w.t / 2), y: n.y / (w.t / 2) }, sw = o.flip ? -1 : 1, st = o.style || 'tablero';
             const swing = (H, T, len) => { const E = { x: H.x + nn.x * len * sw, y: H.y + nn.y * len * sw }, cr = ((T.x - H.x) * nn.y - (T.y - H.y) * nn.x) * sw;
               out.push(`<path d="M${X(H.x)} ${Y(H.y)}L${X(E.x)} ${Y(E.y)}" stroke="${col}" stroke-width="1.6"/><path d="M${X(E.x)} ${Y(E.y)}A${(len * k).toFixed(1)} ${(len * k).toFixed(1)} 0 0 ${cr > 0 ? 0 : 1} ${X(T.x)} ${Y(T.y)}" stroke="${col}" stroke-width=".9" fill="none" stroke-dasharray="4 3"/>`); };
-            if (st === 'doble') { const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; swing(A, M, o.w / 2); swing(B, M, o.w / 2); }
-            else if (st === 'corrediza') { const t = (w.t / 2 + 0.04) * sw; out.push(`<path d="M${X(A.x + nn.x * t + u.x * o.w * 0.45)} ${Y(A.y + nn.y * t + u.y * o.w * 0.45)}L${X(B.x + nn.x * t + u.x * o.w * 0.45)} ${Y(B.y + nn.y * t + u.y * o.w * 0.45)}" stroke="${col}" stroke-width="2.4"/><path d="M${X(A.x + nn.x * t * 1.6)} ${Y(A.y + nn.y * t * 1.6)}L${X(B.x + nn.x * t * 1.6 + u.x * o.w)} ${Y(B.y + nn.y * t * 1.6 + u.y * o.w)}" stroke="${col}" stroke-width=".8" stroke-dasharray="3 3"/>`); }
+            // símbolo de planta según el modo de apertura del tipo (catálogo: swing, double, slide, fold, roll, sect)
+            const mode = (HP.DOORDEF[st] || {}).mode || (st === 'doble' ? 'double' : st === 'corrediza' ? 'slide' : 'swing');
+            const hw = w.t / 2, Oq = (P0, k) => ({ x: P0.x + n.x * k, y: P0.y + n.y * k }), seg = (P0, Q0) => `M${X(P0.x)} ${Y(P0.y)}L${X(Q0.x)} ${Y(Q0.y)}`;
+            if (mode === 'double') { const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; swing(A, M, o.w / 2); swing(B, M, o.w / 2); }
+            else if (mode === 'slide') {
+              const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, q = hw * 0.35 * sw;
+              out.push(`<path d="${seg(Oq(A, q), Oq(M, q))}${seg(Oq(M, -q), Oq(B, -q))}" stroke="${col}" stroke-width="1.6"/>`);
+              out.push(`<path d="${seg(Oq(A, 2 * q), Oq(B, 2 * q))}${seg(Oq(A, -2 * q), Oq(B, -2 * q))}" stroke="${col}" stroke-width=".8" stroke-dasharray="3 2"/>`);
+            }
+            else if (mode === 'fold') {
+              const steps = 6; let d = '';
+              for (let i = 0; i <= steps; i++) { const f = i / steps, P0 = { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f }, k = (i % 2 ? 1 : -1) * hw * 0.9; d += (i ? 'L' : 'M') + `${X(P0.x + n.x * k)} ${Y(P0.y + n.y * k)}`; }
+              out.push(`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.3"/>`);
+            }
+            else if (mode === 'roll' || mode === 'sect') {
+              out.push(`<path d="M${X(Oq(A, hw).x)} ${Y(Oq(A, hw).y)}L${X(Oq(B, hw).x)} ${Y(Oq(B, hw).y)}L${X(Oq(B, -hw).x)} ${Y(Oq(B, -hw).y)}L${X(Oq(A, -hw).x)} ${Y(Oq(A, -hw).y)}Z" fill="#e8e4da" stroke="${col}" stroke-width="1.2"/>`);
+              out.push(`<path d="${seg(A, B)}" stroke="${col}" stroke-width=".7" stroke-dasharray="2 2"/>`);
+            }
+            else if (st === 'doble') { const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; swing(A, M, o.w / 2); swing(B, M, o.w / 2); }
             else swing(A, B, o.w);
           }
         });
@@ -140,15 +157,15 @@
       P.dims.forEach(d => {
         const L = HP.dist(d.a, d.b); if (L < 1e-4) return;
         const u = { x: (d.b.x - d.a.x) / L, y: (d.b.y - d.a.y) / L }, n = { x: -u.y * (d.off || 0.4), y: u.x * (d.off || 0.4) };
-        const A = { x: d.a.x + n.x, y: d.a.y + n.y }, B = { x: d.b.x + n.x, y: d.b.y + n.y }, col = isSel('dim', d.id) ? '#ffb020' : '#5c6f6a';
+        const A = { x: d.a.x + n.x, y: d.a.y + n.y }, B = { x: d.b.x + n.x, y: d.b.y + n.y }, col = isSel('dim', d.id) ? '#ffb020' : (d.col || '#5c6f6a');
         out.push(`<path d="M${X(d.a.x)} ${Y(d.a.y)}L${X(A.x)} ${Y(A.y)}M${X(d.b.x)} ${Y(d.b.y)}L${X(B.x)} ${Y(B.y)}M${X(A.x)} ${Y(A.y)}L${X(B.x)} ${Y(B.y)}" stroke="${col}" stroke-width=".9"/>`);
         [A, B].forEach(p => out.push(`<path d="M${(this.sx(p.x) - 4).toFixed(1)} ${(this.sy(p.y) + 4).toFixed(1)}l8 -8" stroke="${col}" stroke-width="1.6"/>`));
-        out.push(this._label((A.x + B.x) / 2, (A.y + B.y) / 2, L.toFixed(2), col, Math.atan2(u.y, u.x), true));
+        out.push(this._label((A.x + B.x) / 2, (A.y + B.y) / 2, L.toFixed(2), col, Math.atan2(u.y, u.x), true, (HP.FONTS[d.font] || HP.FONTS.sans)[0]));
       });
       // aparatos
       P.fixtures.forEach(f => { const mob = (HP.FIX[f.type] || {}).cat === 'mob'; if (mob ? lay.furniture === false : lay.fixtures === false) return;
         const sel = isSel('fixture', f.id);
-        out.push(`<g transform="translate(${X(f.x)} ${Y(f.y)}) scale(${k.toFixed(3)} ${(-k).toFixed(3)}) rotate(${f.rot || 0})" fill="#fff" stroke="${sel ? '#ffb020' : '#3a4a46'}" stroke-width="${((sel ? 2.2 : 1.1) / k).toFixed(4)}">${(HP.FIX[f.type] || {}).sym || ''}</g>`);
+        out.push(`<g transform="translate(${X(f.x)} ${Y(f.y)}) scale(${k.toFixed(3)} ${(-k).toFixed(3)}) rotate(${f.rot || 0}) scale(${HP.fixScale(f)[0].toFixed(3)} ${HP.fixScale(f)[1].toFixed(3)})" fill="#fff" stroke="${sel ? '#ffb020' : '#3a4a46'}" stroke-width="${((sel ? 2.2 : 1.1) / k).toFixed(4)}">${(HP.FIX[f.type] || {}).sym || ''}</g>`);
         if (k > 48 && HP.FIX[f.type].cat !== 'mob' && !HP.FIX[f.type].ud && !clean) { const T = HP.FIX[f.type]; out.push(`<text x="${X(f.x)}" y="${(this.sy(f.y) + T.l * k / 2 + 11).toFixed(1)}" text-anchor="middle" class="flbl">${HP.esc(T.name)}</text>`); }
         if (HP.FIX[f.type].ud) { const o = HP.fixOutlet(f); out.push(`<circle cx="${X(o.x)}" cy="${Y(o.y)}" r="3" fill="${HP.SYS.SAN.color}"/>`); }
       });
@@ -174,7 +191,7 @@
           out.push(`<path d="M-5 -4L4 0L-5 4Z" fill="${sw > 6 ? '#fff' : S.color}" transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${f.toFixed(2)})"/>`);
         }
         if (k > 22 && L * k > 60 && HP.layers.labels !== false) {
-          const t = `Ø${HP.fmtD(p.d)}${S.gravity ? ' S=' + p.slope + '%' : ''} L=${L.toFixed(2)}${ud[p.id] ? ' · ' + ud[p.id] + 'UD' : ''}`;
+          const t = `${p.enterrada ? 'ENT. ' : ''}Ø${HP.fmtD(p.d)}${S.gravity ? ' S=' + p.slope + '%' : ''} L=${L.toFixed(2)}${ud[p.id] ? ' · ' + ud[p.id] + 'UD' : ''}${p.enterrada && p.prof ? ' · prof. ' + p.prof.toFixed(2) + ' m' : ''}`;
           const off = sw / 2 + 11, nn = { x: -Math.sin(ang), y: Math.cos(ang) };
           lbls.push({ x: this.sx((p.a.x + p.b.x) / 2) - nn.x * off, y: this.sy((p.a.y + p.b.y) / 2) + nn.y * off, alt: { x: this.sx((p.a.x + p.b.x) / 2) + nn.x * off, y: this.sy((p.a.y + p.b.y) / 2) - nn.y * off }, t, col: S.color, ang, pri: 1 });
         }
@@ -204,7 +221,7 @@
         out.push(`<g transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${deg.toFixed(1)})"><rect x="${(-w / 2).toFixed(1)}" y="${-h / 2}" width="${w.toFixed(1)}" height="${h}" rx="${l.tiny ? 3 : 8}" fill="#fff" stroke="${l.col}" stroke-width=".8" opacity=".95"/><text x="0" y="${l.tiny ? 3.4 : 4}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${l.col}">${HP.esc(l.t)}</text></g>`);
       });
       // textos
-      P.texts.forEach(t => out.push(`<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${Math.max(9, (t.h || 0.2) * k).toFixed(1)}" fill="${isSel('text', t.id) ? '#e09200' : '#1d2b28'}" font-weight="600">${HP.esc(t.t)}</text>`));
+      P.texts.forEach(t => out.push(`<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${Math.max(9, (t.h || 0.2) * k).toFixed(1)}" fill="${isSel('text', t.id) ? '#e09200' : (t.col || '#1d2b28')}" font-weight="600" style="font-family:${(HP.FONTS[t.font] || HP.FONTS.sans)[0]}">${HP.esc(t.t)}</text>`));
       out.push(this._scaleBar(clean));
       if (clean) return out.join('');
       // asas de la selección
@@ -225,10 +242,10 @@
       s += `<g transform="translate(${nx} ${ny})"><circle r="13" fill="#fff" stroke="#17695a"/><path d="M0 -10L5 6L0 2L-5 6Z" fill="#17695a"/><text y="-16" text-anchor="middle" font-size="10" fill="#17695a">N</text></g>`;
       return s + '</g>';
     }
-    _label(x, y, t, col, ang, small) {
+    _label(x, y, t, col, ang, small, fam) {
       let deg = -ang * 180 / Math.PI; if (deg > 90) deg -= 180; if (deg < -90) deg += 180;
       const fs = small ? 10.5 : 12, w = t.length * fs * 0.56 + 10;
-      return `<g transform="translate(${this.sx(x).toFixed(1)} ${this.sy(y).toFixed(1)}) rotate(${deg.toFixed(1)})"><rect x="${-w / 2}" y="-8" width="${w}" height="16" rx="8" fill="#fff" stroke="${col}" stroke-width=".8" opacity=".95"/><text x="0" y="4" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${col}">${HP.esc(t)}</text></g>`;
+      return `<g transform="translate(${this.sx(x).toFixed(1)} ${this.sy(y).toFixed(1)}) rotate(${deg.toFixed(1)})"><rect x="${-w / 2}" y="-8" width="${w}" height="16" rx="8" fill="#fff" stroke="${col}" stroke-width=".8" opacity=".95"/><text x="0" y="4" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${col}" style="font-family:${fam || 'var(--font)'}">${HP.esc(t)}</text></g>`;
     }
     _symbol(type) {
       switch (type) {
@@ -257,7 +274,18 @@
     }
     _preview() {
       const h = this.hover, out = [];
-      if (h && this.tool !== 'select' && this.tool !== 'pan') {
+      // recuadro de selección: ventana (azul, todo dentro) o cruce (verde, lo que toque)
+      if (this.box) {
+        const b = this.box, crossing = b.x1 < b.x0, X0 = this.sx(b.x0), Y0 = this.sy(b.y0), X1 = this.sx(b.x1), Y1 = this.sy(b.y1), col = crossing ? '#17695a' : '#2f6fd1';
+        out.push(`<rect x="${Math.min(X0, X1)}" y="${Math.min(Y0, Y1)}" width="${Math.abs(X1 - X0)}" height="${Math.abs(Y1 - Y0)}" fill="${col}" fill-opacity=".08" stroke="${col}" stroke-width="1.2" ${crossing ? 'stroke-dasharray="5 3"' : ''}/>`);
+      }
+      // mover: línea de referencia desde el punto base hasta el cursor, con el desplazamiento
+      if (this.tool === 'move' && this.mv && h) {
+        const bx = this.mv.base, dx = h.x - bx.x, dy = h.y - bx.y;
+        out.push(`<path d="M${this.sx(bx.x)} ${this.sy(bx.y)}L${this.sx(h.x)} ${this.sy(h.y)}" stroke="#17695a" stroke-width="1.4" stroke-dasharray="6 4"/>`);
+        out.push(this._label((bx.x + h.x) / 2, (bx.y + h.y) / 2 + 12 / this.view.k, `Δx ${dx.toFixed(2)} · Δy ${dy.toFixed(2)} m`, '#17695a', 0, true));
+      }
+      if (h && this.tool !== 'select' && this.tool !== 'multi' && this.tool !== 'pan') {
         const X = this.sx(h.x), Y = this.sy(h.y);
         const col = h.kind === 'grid' ? '#17695a' : '#e08a00';
         out.push(`<path d="M${X - 9} ${Y}H${X + 9}M${X} ${Y - 9}V${Y + 9}" stroke="${col}" stroke-width="1.4"/>`);
@@ -296,7 +324,8 @@
 
     // ---------- captura de puntos (snap) ----------
     snap(w, raw) {
-      const P = HP.vis(), tol = 12 / this.view.k, st = P.settings;
+      // el imán engancha extremos cercanos: más margen con dedo (pantalla táctil) que con ratón
+      const P = HP.vis(), tol = (this._ptype === 'mouse' ? 18 : 30) / this.view.k, st = P.settings;
       let best = null, bd = tol;
       const cand = (x, y, kind, extra) => { const d = Math.hypot(x - w.x, y - w.y); if (d < bd) { bd = d; best = Object.assign({ x, y, kind }, extra); } };
       if (st.osnap && !raw) {
@@ -334,7 +363,7 @@
     // ---------- selección (hit test) ----------
     hit(w) { const h = this._hit(w); return h && HP.isLocked(h.kind, h.id) ? null : h; }
     _hit(w) {
-      const P = HP.vis(), tol = 8 / this.view.k, lay = HP.layers || {};
+      const P = HP.vis(), tol = (this._ptype === 'mouse' ? 8 : 14) / this.view.k, lay = HP.layers || {};
       for (let i = P.pipes.length - 1; i >= 0; i--) { const p = P.pipes[i]; if (lay[p.sys] === false) continue;
         const d = p.vert ? HP.dist(w, p.a) : HP.projSeg(w, p.a, p.b).d; if (d < tol + HP.dOut(p.d) / 2) return { kind: 'pipe', id: p.id }; }
       for (let i = P.fixtures.length - 1; i >= 0; i--) { const f = P.fixtures[i], T = HP.FIX[f.type], r = -(f.rot || 0) * Math.PI / 180;
@@ -355,12 +384,59 @@
     }
     select(ref) { this.sel = ref; this.dirty = true; }
 
+    // ---------- selección múltiple y edición en conjunto ----------
+    groupRefs() { this.group = (this.group || []).filter(g => HP.findAny(g.kind, g.id)); return this.group; }
+    _toggleG(h) {
+      const G = this.groupRefs(), i = G.findIndex(g => g.kind === h.kind && g.id === h.id);
+      if (i >= 0) G.splice(i, 1); else G.push(h);
+      this.select(G[G.length - 1] || null);
+    }
+    selectAll() {
+      const P = HP.vis(), refs = [];
+      ['wall', 'pipe', 'fixture', 'floor', 'dim', 'text', 'solid'].forEach(kind => (P[{ wall: 'walls', pipe: 'pipes', fixture: 'fixtures', floor: 'floors', dim: 'dims', text: 'texts', solid: 'solids' }[kind]] || []).forEach(o => { if (!HP.isLocked(kind, o.id)) refs.push({ kind, id: o.id }); }));
+      this.group = refs; this.select(refs[refs.length - 1] || null); HP.emit('select', this.sel);
+    }
+    deleteGroup() {
+      const G = this.groupRefs(); if (!G.length) { HP.toast('Primero selecciona lo que quieres borrar: toca un elemento o arrastra un recuadro, y luego toca Borrar'); return; }
+      const n = HP.deleteRefs(G.slice()); this.group = []; this.sel = null; HP.emit('select', null); HP.commit(); HP.toast(n === 1 ? 'Elemento borrado' : n + ' elementos borrados');
+    }
+    copyGroup() {
+      const G = this.groupRefs(); if (!G.length) { HP.toast('Primero selecciona lo que quieres copiar'); return; }
+      const n = HP.copyRefs(G); HP.toast(n + ' copiado' + (n === 1 ? '' : 's') + '. Toca Pegar y luego el punto donde va');
+    }
+    // Mover: primer toque = punto base; segundo toque = destino
+    _moveClick(pt) {
+      const G = this.groupRefs();
+      if (!G.length) { HP.toast('Primero selecciona lo que quieres mover (toca o arrastra un recuadro) y luego toca Mover'); return; }
+      if (!this.mv) { this.mv = { base: { x: pt.x, y: pt.y } }; HP.toast('Toca el punto de destino'); return; }
+      const dx = pt.x - this.mv.base.x, dy = pt.y - this.mv.base.y; this.mv = null;
+      if (Math.hypot(dx, dy) < 1e-4) { HP.toast('Movimiento cancelado'); return; }
+      G.forEach(g => HP.moveRef(g, dx, dy)); HP.commit(); this.dirty = true; HP.emit('select', this.sel);
+      HP.toast('Movido Δx ' + dx.toFixed(2) + ' · Δy ' + dy.toFixed(2) + ' m');
+    }
+    // Pegar: el centro de lo copiado se coloca en el punto que se toca (se puede pegar varias veces)
+    _pasteClick(pt) {
+      if (!HP.clip || !HP.clip.length) { HP.toast('Nada copiado todavía: selecciona elementos y toca Copiar'); return; }
+      const refs = HP.pasteClip(0, 0), c = HP.refsCenter(refs);
+      if (!refs.length) return;
+      if (c) refs.forEach(r => HP.moveRef(r, pt.x - c.x, pt.y - c.y));
+      this.group = refs; this.select(refs[refs.length - 1]); HP.commit(); HP.emit('select', this.sel);
+    }
+    // Esc: cancela el movimiento en curso
+    cancelMode() { this.mv = null; this.chain = null; this.box = null; this.dirty = true; HP.emit('chain', null); }
+
     // ---------- acciones de herramientas ----------
     click(pt) {
       const P = HP.P, V = HP.vis(), o = this.opt, LV = HP.curLv();
       switch (this.tool) {
-        case 'select': { this.select(this.hit(pt)); HP.emit('select', this.sel); return; }
-        case 'erase': { const h = this.hit(pt); if (h) { HP.removeAny(h.kind, h.id); this.sel = null; HP.emit('select', null); HP.commit(); } return; }
+        case 'select': case 'multi': {
+          const h = this.hit(pt);
+          if ((this._shift || this.tool === 'multi') && h) this._toggleG(h); else { this.group = h ? [h] : []; this.select(h); }
+          HP.emit('select', this.sel); return;
+        }
+        case 'erase': return this.deleteGroup();
+        case 'move': return this._moveClick(pt);
+        case 'paste': return this._pasteClick(pt);
         case 'wall': case 'dim': case 'pipe': case 'reja': return this._chainClick(pt);
         case 'room': case 'floor': {
           if (!this.chain) { this.chain = { mode: 'rect', last: pt }; HP.emit('chain', this.chain); return; }
@@ -378,12 +454,15 @@
           const op = this._placeOpening(pt);
           if (!op) return HP.toast('Toca cerca de un muro para ubicar la ' + (this.tool === 'door' ? 'puerta' : 'ventana'));
           if (op.clash) return HP.toast('Ahí ya hay otra puerta o ventana: muévela o reduce el ancho');
-          delete op.clash; P.openings.push(op); this.select({ kind: 'opening', id: op.id }); HP.commit(); HP.emit('select', this.sel); return;
+          delete op.clash; P.openings.push(op);
+          if (op.type === 'door' && op.w >= 1.2 && ['tablero', 'lisa', 'vidriera', 'panel', 'metal'].includes(op.style)) HP.toast('Puerta de ' + op.w.toFixed(2) + ' m: una corrediza o doble hoja ocupa menos espacio'); this.select({ kind: 'opening', id: op.id }); HP.commit(); HP.emit('select', this.sel); return;
         }
-        case 'column': case 'solid': {
+        case 'column': case 'solid': case 'stair': case 'pool': {
           const o2 = Object.assign({}, this.opt, { h: +this.opt.h || LV.h });
-          const s = HP.makeSolid(this.tool === 'column' ? 'columna' : (o2.fig || 'caja'), pt, o2);
-          P.solids = P.solids || []; P.solids.push(s);
+          P.solids = P.solids || [];
+          if (this.tool === 'pool') { const pl = HP.makePool(pt, o2); pl.forEach(q => P.solids.push(q)); this.select({ kind: 'solid', id: pl[0].id }); HP.commit(); HP.emit('select', this.sel); return; }
+          const s = this.tool === 'stair' ? HP.makeStairType(pt, o2) : HP.makeSolid(this.tool === 'column' ? 'columna' : (o2.fig || 'caja'), pt, o2);
+          P.solids.push(s);
           this.select({ kind: 'solid', id: s.id }); HP.commit(); HP.emit('select', this.sel); return;
         }
         case 'fixture': case 'furniture': {
@@ -488,10 +567,16 @@
         }
       }
       const h = this.hit(w);
+      if (h && this.tool === 'multi') return this.drag = { mode: 'none' }; // en Varios, el toque solo suma o quita (lo hace click)
       if (h) {
-        if (!s || s.kind !== h.kind || s.id !== h.id) { this.select(h); HP.emit('select', h); }
+        // si el elemento forma parte de una selección múltiple, se mueve todo el conjunto
+        if (this.groupRefs().some(g => g.kind === h.kind && g.id === h.id) && this.group.length > 1)
+          return this.drag = { mode: 'gmove', group: this.group.slice(), snapStart: this._g(w), lx: 0, ly: 0 };
+        if (!s || s.kind !== h.kind || s.id !== h.id) { this.group = [h]; this.select(h); HP.emit('select', h); }
         return this.drag = { mode: 'move', ref: h, o: HP.findAny(h.kind, h.id), start: w, snapStart: this._g(w), orig: HP.clone(HP.findAny(h.kind, h.id)) };
       }
+      // con ratón, arrastrar el vacío dibuja un recuadro de selección; con dedo, desplaza la vista
+      if (this._ptype === 'mouse' || this.tool === 'multi') return this.drag = { mode: 'box', x0: w.x, y0: w.y };
       return this.drag = { mode: 'pan', last: null };
     }
     _g(w) { const g = HP.P.settings.snap || 0.05; return { x: Math.round(w.x / g) * g, y: Math.round(w.y / g) * g }; }
@@ -502,6 +587,12 @@
         if (d.kind === 'floor') { if (d.idx === 0) { o.x1 = pt.x; o.y1 = pt.y; } else { o.x2 = pt.x; o.y2 = pt.y; } }
         else { const e = d.idx === 0 ? 'a' : 'b'; o[e].x = pt.x; o[e].y = pt.y; if (d.kind === 'pipe' && o.vert) { o.b.x = pt.x; o.b.y = pt.y; } d.linked.forEach(q => { q.x = pt.x; q.y = pt.y; }); }
         if (d.kind === 'pipe') { HP.normPipe(o); }
+        this.moved = true; this.dirty = true; HP.emit('live');
+      } else if (d.mode === 'box') {
+        this.box = { x0: d.x0, y0: d.y0, x1: w.x, y1: w.y }; this.dirty = true;
+      } else if (d.mode === 'gmove') {
+        const g = this._g(w), dx = g.x - d.snapStart.x, dy = g.y - d.snapStart.y;
+        d.group.forEach(r => HP.moveRef(r, dx - d.lx, dy - d.ly)); d.lx = dx; d.ly = dy;
         this.moved = true; this.dirty = true; HP.emit('live');
       } else if (d.mode === 'move') {
         const g = this._g(w), dx = g.x - d.snapStart.x, dy = g.y - d.snapStart.y, o = d.o, r = d.orig;
@@ -516,6 +607,11 @@
     }
     endDrag() {
       const d = this.drag; this.drag = null;
+      if (d && d.mode === 'box') {
+        const b = this.box; this.box = null; this.dirty = true;
+        if (b) { const refs = HP.refsInBox(b.x0, b.y0, b.x1, b.y1, b.x1 < b.x0); this.group = refs; this.select(refs[refs.length - 1] || null); HP.toast(refs.length ? refs.length + ' seleccionado' + (refs.length === 1 ? '' : 's') : 'Nada dentro del recuadro'); HP.emit('select', this.sel); }
+        return;
+      }
       if (d && d.mode !== 'pan' && this.moved) { if (d.kind === 'pipe' || (d.ref && d.ref.kind === 'pipe')) HP.propagate(d.o); HP.commit(); HP.emit('select', this.sel); }
       this.moved = false;
     }
@@ -527,11 +623,12 @@
       svg.addEventListener('contextmenu', e => { e.preventDefault(); if (this.chain) this.finishChain(); });
       svg.addEventListener('pointerdown', e => {
         svg.setPointerCapture(e.pointerId); const p = W(e); ptrs.set(e.pointerId, p);
+        this._ptype = e.pointerType || 'mouse'; this._shift = !!e.shiftKey;
         if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.X - b.X, a.Y - b.Y), m: { X: (a.X + b.X) / 2, Y: (a.Y + b.Y) / 2 } }; down = null; this.drag = null; return; }
         down = { X: p.X, Y: p.Y, btn: e.button, type: e.pointerType, moved: 0 };
         if (e.button === 1 || this.tool === 'pan' || this._space) { down.pan = true; return; }
         if (e.button === 2) return;
-        if (this.tool === 'select') this.startDrag({ x: this.wx(p.X), y: this.wy(p.Y) });
+        if (this.tool === 'select' || this.tool === 'multi') this.startDrag({ x: this.wx(p.X), y: this.wy(p.Y) });
         else { this.hover = this.snap({ x: this.wx(p.X), y: this.wy(p.Y) }); this.dirty = true; }
       });
       svg.addEventListener('pointermove', e => {
@@ -549,14 +646,14 @@
           if (down.pan || (this.drag && this.drag.mode === 'pan')) { this.view.cx -= dx / this.view.k; this.view.cy += dy / this.view.k; down.X = p.X; down.Y = p.Y; this.dirty = true; return; }
           if (this.drag && down.moved > 4) { this.dragTo(w); return; }
         }
-        if (this.tool !== 'select' && this.tool !== 'pan') { this.hover = this.snap(w); this.dirty = true; }
+        if (this.tool !== 'select' && this.tool !== 'multi' && this.tool !== 'pan') { this.hover = this.snap(w); this.dirty = true; }
       });
       const up = e => {
         const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId);
         if (pinch) { if (ptrs.size < 2) pinch = null; down = null; return; }
         if (!had || !down) return;
         const p = W(e), w = { x: this.wx(p.X), y: this.wy(p.Y) };
-        if (this.tool === 'select') { if (this.drag && this.drag.mode !== 'pan' && down.moved > 4) this.endDrag(); else { this.drag = null; if (down.moved <= 6) this.click(w); } }
+        if (this.tool === 'select' || this.tool === 'multi') { if (this.drag && this.drag.mode !== 'pan' && down.moved > 4) this.endDrag(); else { this.drag = null; if (down.moved <= 6) this.click(w); } }
         else if (!down.pan && down.btn === 0 && (down.moved < 8 || down.type !== 'mouse')) {
           const pt = this.snap(w); this.hover = pt; this.click(pt);
         }

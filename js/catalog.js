@@ -115,11 +115,12 @@
 
   // ---------- puertas y ventanas ----------
   HP.DOOR = { tablero: 'Madera de tableros', lisa: 'Madera lisa', vidriera: 'Vidriera (madera + vidrio)', doble: 'Doble hoja', corrediza: 'Corrediza', metalica: 'Metálica (lámina)', bano: 'Baño (con rejilla)', reja: 'Reja de seguridad' };
-  HP.WIN = { corrediza: 'Corrediza 2 naves', batiente: 'Batiente', fija: 'Fija (paño entero)', celosia: 'Celosía (persiana)', proyectante: 'Proyectante / basculante', };
+  HP.WIN = { corrediza: 'Corrediza 2 naves', ventanal: 'Ventanal (fijo + 2 corredizas)', guillotina: 'Guillotina (2 hojas verticales)', fija: 'Fija (paño entero)', batiente: 'Batiente', francesa: 'Francesa (2 hojas batientes)', oscilo: 'Oscilobatiente', proyectante: 'Proyectante', basculante: 'Basculante (hoja inferior)', pivotante: 'Pivotante (eje central)', celosia: 'Celosía (persiana)', persiana: 'Persiana enrollable de aluminio' };
   HP.FRAME = { aluminio: ['Aluminio natural', '#c3c9cc'], negro: ['Aluminio negro', '#2e3234'], blanco: ['Blanco', '#f2f2ef'], bronce: ['Bronce', '#7a5b3a'], madera: ['Madera', '#8a5a32'] };
 
   // ---------- materiales ----------
   HP.WALLMAT = { panete: 'Pañete blanco', pintura: 'Pintura (color)', ladrillo: 'Ladrillo a la vista', bloque: 'Bloque de concreto', concreto_m: 'Concreto a la vista', piedra: 'Piedra natural', enchape: 'Enchape cerámico', porcelanato_m: 'Porcelanato gris', madera_m: 'Machimbre de madera', estuco: 'Estuco texturizado' };
+  HP.FONTS = { sans: ['Arial, Helvetica, sans-serif', 'Sans (Arial)'], serif: ['Georgia, "Times New Roman", serif', 'Serif (Georgia)'], mono: ['Consolas, "Courier New", monospace', 'Monoespaciada'], narrow: ['"Arial Narrow", Arial, sans-serif', 'Estrecha'] };
   HP.FLOORMAT = { ceramica: 'Cerámica beige', porcelanato: 'Porcelanato gris', marmol: 'Mármol blanco', madera: 'Madera laminada', baldosa: 'Baldosa antideslizante', gres: 'Tablón de gres', adoquin: 'Adoquín', concreto: 'Concreto', grama: 'Grama' };
   HP.PAINTS = ['#f3efe6', '#e9dcc4', '#d9e8e2', '#cfe0ee', '#f1d9c9', '#e7e1f0', '#c8d6b9', '#9fb7ad', '#5f7f78', '#2f4a45'];
 })(window.HP = window.HP || {});

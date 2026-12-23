@@ -252,6 +252,7 @@
   HP.exportCSV = function () {
     const P = HP.P, n = v => String(HP.r2(v)).replace('.', ','), rows = [], UD = HP.computeUD();
     rows.push(['Civil A3D', P.name]); rows.push([]);
+    rows.push(['CANTIDADES POR ÁREA']); HP.cantidadesArea().forEach(s => { rows.push([s.area]); rows.push(['Concepto', 'Unidad', 'Cantidad']); s.rows.forEach(r => rows.push([r[0], r[1], n(r[2])])); rows.push([]); });
     rows.push(['MUROS']); rows.push(['Muro', 'Longitud (m)', 'Altura (m)', 'Espesor (m)', 'Material', 'Área neta (m²)']);
     P.walls.forEach((w, i) => { const L = HP.dist(w.a, w.b), op = P.openings.filter(o => o.wall === w.id).reduce((s, o) => s + o.w * Math.min(o.h, w.h), 0);
       rows.push(['Muro ' + (i + 1), n(L), n(w.h), n(w.t), HP.WALLMAT[w.mat] || w.mat, n(L * w.h - op)]); });

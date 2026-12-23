@@ -72,6 +72,8 @@
 
   // Figuras disponibles para la herramienta Sólido
   HP.SOLFIG = { caja: 'Caja', cilindro: 'Cilindro', prisma: 'Prisma triangular', piramide: 'Pirámide cuadrada', esfera: 'Esfera' };
+  // Tanques cilíndricos de uso común (Ø y alto en m). El volumen queda cerca de la capacidad nominal.
+  HP.TANKS = [{ key: 't500', name: 'Tanque 500 L', d: 0.80, h: 1.00 }, { key: 't2000', name: 'Tanque 2000 L', d: 1.30, h: 1.60 }, { key: 't5000', name: 'Tanque 5000 L', d: 1.80, h: 2.00 }];
 
   // Crea un sólido en el punto pt (centro en planta) apoyado sobre z0
   HP.buildSolid = function (kind, pt, z0, o) {
@@ -105,13 +107,119 @@
     else throw new Error('figura desconocida');
     return faces;
   };
+  // Escalera: macizo de peldaños de huella t y contrahuella h/n, en la dirección dir (E, W, N, S).
+  // pt = centro del primer peldaño. Devuelve un sólido con todas las caras de los peldaños.
+  HP.makeStair = function (pt, o) {
+    const z0 = HP.curLv().z, W = Math.max(0.6, +o.w || 0.9), H = Math.max(0.3, +o.h || 2.6), T = Math.max(0.2, +o.t || 0.28);
+    const n = Math.max(2, Math.round(H / 0.18)), rise = H / n, dir = o.dir || 'E';
+    const d = { E: [1, 0], W: [-1, 0], N: [0, 1], S: [0, -1] }[dir];
+    const alongX = d[0] !== 0;
+    let faces = [];
+    for (let i = 0; i < n; i++) {
+      const s = (i + 0.5) * T, c = { x: pt.x + d[0] * s, y: pt.y + d[1] * s };
+      const part = HP.buildSolid('caja', c, z0, { w: alongX ? T : W, l: alongX ? W : T, h: (i + 1) * rise });
+      faces = faces.concat(part);
+    }
+    return { id: HP.uid('s'), lv: HP.P.cur, name: `Escalera (${n} peldaños)`, layer: 'SÓLIDOS', col: o.col || '#c9b79c', kind: 'poly', faces,
+      dims: { w: W, l: n * T, h: H }, stair: { n, rise: +rise.toFixed(4), t: T, w: W, dir }, user: true };
+  };
+  // ESCALERAS (herramienta propia): recta, en L, en U y en espiral. Cada tramo son bloques que suben hasta su altura.
+  HP.STAIRDEF = { recta: 'Recta', L: 'En L (un descanso)', U: 'En U (dos tramos)', espiral: 'Espiral (caracol)' };
+  HP.makeStairType = function (pt, o) {
+    const z0 = HP.curLv().z, tipo = HP.STAIRDEF[o.tipo] ? o.tipo : 'recta';
+    const W = Math.max(0.6, +o.w || 0.9), H = Math.max(0.3, +o.h || 2.6), T = Math.max(0.2, +o.t || 0.28);
+    const n = Math.max(2, Math.round(H / 0.18)), rise = H / n, dir = o.dir || 'E';
+    const d = { E: [1, 0], W: [-1, 0], N: [0, 1], S: [0, -1] }[dir] || [1, 0];
+    const v = [-d[1], d[0]], alongX = d[0] !== 0, faces = [];
+    // caja con centro a dc (en la dirección de subida) y vc (perpendicular), dl x vl en planta, alta h
+    const box = (dc, vc, dl, vl, h) => {
+      const c = { x: pt.x + d[0] * dc + v[0] * vc, y: pt.y + d[1] * dc + v[1] * vc };
+      HP.buildSolid('caja', c, z0, { w: alongX ? dl : vl, l: alongX ? vl : dl, h }).forEach(f => faces.push(f));
+    };
+    if (tipo === 'recta') {
+      for (let i = 0; i < n; i++) box((i + 0.5) * T, 0, T, W, (i + 1) * rise);
+    } else if (tipo === 'L') {
+      const n1 = Math.ceil(n / 2), n2 = n - n1;
+      for (let i = 0; i < n1; i++) box((i + 0.5) * T, 0, T, W, (i + 1) * rise);
+      box(n1 * T + W / 2, 0, W, W, n1 * rise); // descanso cuadrado
+      for (let j = 0; j < n2; j++) box(n1 * T + W / 2, W / 2 + (j + 0.5) * T, W, T, (n1 + j + 1) * rise);
+    } else if (tipo === 'U') {
+      const n1 = Math.ceil(n / 2), n2 = n - n1, gap = 0.1;
+      for (let i = 0; i < n1; i++) box((i + 0.5) * T, 0, T, W, (i + 1) * rise);
+      box(n1 * T + W / 2, (W + gap) / 2, W, 2 * W + gap, n1 * rise); // descanso que une los dos tramos
+      for (let j = 0; j < n2; j++) box(n1 * T + W - (j + 0.5) * T, W + gap, T, W, (n1 + j + 1) * rise);
+    } else { // espiral: sectores de 30° alrededor del punto pt (eje), sentido horario si dir = W
+      const Ri = 0.12, Ro = Ri + W, sg = o.dir === 'W' ? -1 : 1, th = Math.PI / 6;
+      const P = (r, a) => [pt.x + r * Math.cos(a), pt.y + r * Math.sin(a)];
+      for (let i = 0; i < n; i++) {
+        const a0 = sg * i * th, a1 = sg * (i + 1) * th, am = (a0 + a1) / 2;
+        const base = [P(Ro, a0), P(Ro, am), P(Ro, a1), P(Ri, a1), P(Ri, am), P(Ri, a0)];
+        prism(base, z0, z0 + (i + 1) * rise, false).forEach(f => faces.push(f));
+      }
+    }
+    const nm = { recta: 'recta', L: 'L', U: 'U', espiral: 'espiral' }[tipo];
+    const obj = { id: HP.uid('s'), lv: HP.P.cur, name: `Escalera ${nm}`, layer: 'SÓLIDOS', col: o.col || '#c9b79c', kind: 'poly', faces, user: true,
+      stair: { tipo, n, rise: +rise.toFixed(4), t: T, w: W, dir } };
+    const q = HP.solidPts(obj), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+    obj.dims = { w: +(Math.max(...xs) - Math.min(...xs)).toFixed(3), l: +(Math.max(...ys) - Math.min(...ys)).toFixed(3), h: H };
+    return obj;
+  };
+  // PISCINA: formas de planta (contorno unitario -0.5..0.5, se escala al ancho y largo)
+  HP.POOLDEF = {
+    rect: { name: 'Rectangular' }, cuad: { name: 'Cuadrada' }, redonda: { name: 'Redonda' },
+    L: { name: 'En L' }, U: { name: 'En U' }, rinon: { name: 'Riñón' }
+  };
+  const poolBase = forma => {
+    if (forma === 'redonda') return Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2; return [Math.cos(a) * 0.5, Math.sin(a) * 0.5]; });
+    if (forma === 'rinon') return Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 2, r = 0.5 * (1 - 0.24 * Math.exp(-Math.pow(a - Math.PI / 2, 2) / 0.22)); return [Math.cos(a) * r, Math.sin(a) * r]; });
+    if (forma === 'L') return [[-.5, -.5], [.5, -.5], [.5, 0], [0, 0], [0, .5], [-.5, .5]];
+    if (forma === 'U') return [[-.5, -.5], [.5, -.5], [.5, .5], [.16, .5], [.16, -.02], [-.16, -.02], [-.16, .5], [-.5, .5]];
+    return [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
+  };
+  // contorno en metros centrado en pt; inset > 0 desplaza hacia dentro (desfase por bisectriz)
+  const poolPoly = (pt, forma, w, l, inset) => {
+    const base = poolBase(forma).map(([x, y]) => [x * w, y * l]);
+    const n = base.length; let area = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += base[i][0] * base[j][1] - base[j][0] * base[i][1]; }
+    const sg = area > 0 ? 1 : -1; // CCW: normal interior = izquierda
+    const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L * sg, dx / L * sg]; };
+    return base.map((v, i) => {
+      const n1 = nrm(base[(i - 1 + n) % n], v), n2 = nrm(v, base[(i + 1) % n]);
+      const k = 1 + n1[0] * n2[0] + n1[1] * n2[1], mx = (n1[0] + n2[0]) / Math.max(k, 0.3), my = (n1[1] + n2[1]) / Math.max(k, 0.3);
+      return [pt.x + v[0] + mx * (inset || 0), pt.y + v[1] + my * (inset || 0)];
+    });
+  };
+  HP.makePool = function (pt, o) {
+    const z0 = HP.curLv().z, forma = HP.POOLDEF[o.forma] ? o.forma : 'rect', prof = Math.max(0.5, +o.prof || 1.5), t = 0.22;
+    let w = Math.max(1, +o.w || 4), l = Math.max(1, +o.l || 8);
+    if (forma === 'cuad') { w = l = Math.min(w, l); }
+    const O = poolPoly(pt, forma, w, l, 0), I = poolPoly(pt, forma, w, l, t), n = O.length, faces = [];
+    const cx = pt.x, cy = pt.y;
+    const zc = 0.08, zw = z0 + 0.05;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = O[i], b = O[j], c = I[i], e = I[j];
+      const mid = [(a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cy, 0];
+      addFace(faces, [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z0 + zc], [a[0], a[1], z0 + zc]], mid);
+      addFace(faces, [[c[0], c[1], z0], [e[0], e[1], z0], [e[0], e[1], z0 + zc], [c[0], c[1], z0 + zc]], mid.map(v => -v));
+      addFace(faces, [[a[0], a[1], z0 + zc], [b[0], b[1], z0 + zc], [e[0], e[1], z0 + zc], [c[0], c[1], z0 + zc]], [0, 0, 1]);
+    }
+    const rim = { id: HP.uid('s'), lv: HP.P.cur, name: 'Piscina', layer: 'SÓLIDOS', col: '#d9d4c7', kind: 'poly', faces, user: true,
+      pool: { forma, prof, w, l } };
+    const wf = [];
+    addFace(wf, I.map(q => [q[0], q[1], zw]), [0, 0, 1]);
+    const water = { id: HP.uid('s'), lv: HP.P.cur, name: '', layer: 'SÓLIDOS', col: o.col || '#5fb8d6', kind: 'poly', faces: wf, user: true, pool: { forma, prof, w, l } };
+    const q = HP.solidPts(rim), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+    rim.dims = { w: +(Math.max(...xs) - Math.min(...xs)).toFixed(3), l: +(Math.max(...ys) - Math.min(...ys)).toFixed(3), h: zc };
+    water.dims = rim.dims;
+    return [rim, water];
+  };
   HP.solidName = kind => ({ columna: 'Columna', caja: 'Caja', cilindro: 'Cilindro', prisma: 'Prisma triangular', piramide: 'Pirámide cuadrada', esfera: 'Esfera' })[kind] || 'Sólido';
 
   // Objeto de sólido listo para guardar en HP.P.solids
   HP.makeSolid = function (kind, pt, o) {
     const z0 = HP.curLv().z, faces = HP.buildSolid(kind, pt, z0, o);
     const isCol = kind === 'columna';
-    const name = isCol ? (o.round ? 'Columna redonda' : 'Columna') : HP.solidName(kind) + (o.hollow && ['caja', 'cilindro', 'prisma'].includes(kind) ? ' hueco' : '');
+    const name = o.tank ? o.tank : isCol ? (o.round ? 'Columna redonda' : 'Columna') : HP.solidName(kind) + (o.hollow && ['caja', 'cilindro', 'prisma'].includes(kind) ? ' hueco' : '');
     return { id: HP.uid('s'), lv: HP.P.cur, name, layer: isCol ? 'COLUMNAS' : 'SÓLIDOS', col: o.col || (isCol ? '#d9d4c7' : '#b9c4c0'), kind: 'poly', faces, dims: { w: +o.w, l: +o.l, h: +o.h }, user: true };
   };
 

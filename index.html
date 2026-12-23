@@ -24,7 +24,7 @@
       <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="9" fill="#fff" opacity=".12"/><path d="M6 21 16 26 26 21 16 16z" fill="#9fe3cf"/><path d="M6 15.5 16 20.5 26 15.5 16 10.5z" fill="#fff" opacity=".85"/><path d="M6 10 16 15 26 10 16 5z" fill="#fff"/></svg>
       <div><b>Civil <span>A3D</span></b><small>Trepalace</small></div>
     </div>
-    <input id="pname" class="pname" value="Proyecto" aria-label="Nombre del proyecto"><button class="tb" id="bInfo" title="Datos del plano (rótulo): cliente, dirección, diseñó, matrícula">Datos del plano</button>
+    <input id="pname" class="pname" value="Proyecto" aria-label="Nombre del proyecto"><button class="tb" id="bInfo" title="Datos del plano: cliente, dirección, diseñó, matrícula">Datos del plano</button>
     <div class="seg" id="viewseg">
       <button data-v="2d">Planta</button><button data-v="split" class="hide-m">Dividido</button><button data-v="3d">3D</button>
     </div>
@@ -40,6 +40,7 @@
         <hr>
         <button data-act="importcad">Importar plano CAD (DXF / DWG)</button>
         <button data-act="importimg">Imagen de fondo (JPG / PNG)</button>
+        <button data-act="ejemplo">Casa de ejemplo 7 × 12 m</button>
         <hr>
         <button data-act="install" id="bInstallM">Instalar como aplicación (ícono)</button>
         <button data-act="help">Ayuda / guía rápida</button>
@@ -71,7 +72,7 @@
             <b>Proyecto en blanco</b>
             <p>Dibuja la planta o abre un proyecto que ya tengas.</p>
             <div class="btns"><button class="btn pri" data-start="room">Dibujar un recinto</button><button class="btn" data-start="wall">Dibujar muros</button></div>
-            <div class="btns"><button class="btn" data-start="open">Abrir proyecto (.json)</button><button class="btn" data-start="cad">Importar plano DXF</button><button class="btn" data-start="img">Imagen de fondo</button></div>
+            <div class="btns"><button class="btn" data-start="open">Abrir proyecto (.json)</button><button class="btn" data-start="cad">Importar plano DXF</button><button class="btn" data-start="img">Imagen de fondo</button><button class="btn" data-start="ejemplo">Casa de ejemplo 7 × 12</button></div>
           </div>
           <div class="hud" id="hud2d">
             <button class="chip" id="bFit2d" title="Ajustar a la vista">Ajustar</button>
@@ -133,6 +134,18 @@
 
   <script src="js/catalog.js"></script>
   <script src="js/catalog2.js"></script>
+<script src="js/preview.js"></script>
+<script src="js/aparatos.js"></script>
+<script src="js/detalles.js"></script>
+<script src="js/rejas.js"></script>
+<script src="js/muebles.js"></script>
+<script src="js/meson.js"></script>
+  <script src="js/ejemplo.js"></script>
+  <script src="js/hoja.js"></script>
+  <script src="js/apu.js"></script>
+  <script src="js/tamanos.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/vistas3d.js"></script>
   <script src="js/core.js"></script>
   <script src="js/hydraulics.js"></script>
   <script src="js/textures.js"></script>
@@ -141,6 +154,8 @@
   <script src="js/io.js"></script>
   <script src="js/export3d.js"></script>
   <script src="js/solids.js"></script>
+<script src="js/vistas.js"></script>
+  <script src="js/edit.js"></script>
   <script src="js/main.js"></script>
   <script>
     // instalar como aplicación (acceso directo con ícono) y trabajar sin internet

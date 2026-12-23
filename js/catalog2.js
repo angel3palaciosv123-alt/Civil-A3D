@@ -40,6 +40,10 @@
     corrediza_vid: { name: 'Corrediza de vidrio', mode: 'slide', deco: 'vidriera', glass: true, tex: 'madera', ico: BASE + '<path d="M10 18h20M10 21h20" stroke-width="1.4"/><path d="M12 12h16v6H12z" stroke-width=".6"/>' },
     plegable: { name: 'Plegable (acordeón)', mode: 'fold', deco: 'lisa', tex: 'madera', ico: BASE + '<path d="M10 22L13 8L17 22L20 8L24 22L27 8L30 22" stroke-width="1.1"/>' },
     enrollable: { name: 'Enrollable (persiana)', mode: 'roll', deco: 'none', tex: 'metal', col: '#9aa3a6', ico: BASE + '<path d="M10 8H30M10 22H30" /><path d="M10 10h20M10 13h20M10 16h20M10 19h20" stroke-width=".6"/>' },
+    aluminio: { name: 'Aluminio con vidrio (abatible)', mode: 'swing', deco: 'vidriera', tex: 'metal', col: '#c3c9cc', ico: BASE + ARC + '<path d="M13 9h10v8H13z" stroke-width=".7"/>' },
+    vidrio_bano: { name: 'Vidrio para baño (esmerilado)', mode: 'swing', deco: 'vidriera', tex: 'metal', col: '#d8e8ee', ico: BASE + ARC + '<path d="M13 8h10v12H13z" stroke-width=".7"/><path d="M14 11h8M14 14h8M14 17h8" stroke-width=".4"/>' },
+    corrediza_alu: { name: 'Corrediza de aluminio con vidrio', mode: 'slide', deco: 'vidriera', glass: true, tex: 'metal', col: '#c3c9cc', ico: BASE + '<path d="M10 18h20M10 21h20" stroke-width="1.4"/><path d="M12 12h16v6H12z" stroke-width=".6"/>' },
+    estera: { name: 'Estera de caña (enrollable)', mode: 'roll', deco: 'none', tex: 'madera', col: '#c8a96a', ico: BASE + '<path d="M10 8H30M10 22H30" /><path d="M10 10h20M10 12h20M10 14h20M10 16h20M10 18h20M10 20h20" stroke-width=".6"/>' },
     seccional: { name: 'Seccional de garaje', mode: 'sect', deco: 'none', tex: 'metal', col: '#b7bfc3', ico: BASE + '<path d="M10 6H30V22H10z" /><path d="M10 12h20M10 17h20" stroke-width=".6"/>' }
   };
   // Lista de puertas para los menús (nombres desde DOORDEF)
@@ -57,6 +61,7 @@
     cuadricula: { name: 'Malla de cuadrícula', ico: '<path d="M6 6h28v20H6z" stroke-width="1.2"/><path d="M11 6v20M16 6v20M21 6v20M26 6v20M6 11h28M6 16h28M6 21h28" stroke-width=".6"/>' },
     rombos: { name: 'Reja ornamental de rombos', ico: '<path d="M6 24L14 6L22 24M14 6L22 24M22 6L14 24M14 24L22 6" stroke-width=".9"/><path d="M6 6h28v20H6z" stroke-width="1"/>' },
     arco: { name: 'Reja con arco', ico: '<path d="M6 24V12Q20 0 34 12V24" stroke-width="1.2"/><path d="M11 24V12M16 24V9M20 24V8M24 24V9M29 24V12" stroke-width=".8"/>' },
+    persiana: { name: 'Persiana enrollable de aluminio', ico: '<path d="M6 6h28v6H6z" stroke-width="1"/><path d="M6 12h28v14H6z" stroke-width=".7"/><path d="M6 15h28M6 18h28M6 21h28M6 24h28" stroke-width=".5"/>' },
     celosia: { name: 'Celosía horizontal (persiana)', ico: '<path d="M6 8h28M6 11h28M6 14h28M6 17h28M6 20h28M6 23h28" stroke-width=".9"/><path d="M6 6v20M34 6v20" stroke-width="1.8"/>' },
     seguridad: { name: 'Reja de seguridad compacta', ico: '<path d="M6 6h28v20H6z" stroke-width="1.6"/><path d="M8 6v20M10 6v20M12 6v20M14 6v20M16 6v20M18 6v20M20 6v20M22 6v20M24 6v20M26 6v20M28 6v20M30 6v20M32 6v20" stroke-width=".5"/>' }
   };
@@ -131,5 +136,22 @@
       sym: C(0, 0, .25) + R(-.25, .2, .5, .06) },
   });
   // listas de catálogo: los nuevos quedan en su categoría
+  // ---- ampliación: cocina, baño y mobiliario (medidas ajustables desde Propiedades) ----
+  Object.assign(HP.FIX, {
+    alacena: { cat: 'coc', name: 'Alacena (mueble superior)', ud: 0, w: 0.80, l: 0.35, h: 2.15, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.4, -.175, .4, .175, 1.45, 2.15, WD), B(-.005, -.18, .005, .18, 1.5, 2.1, DK)], sym: R(-.4, -.175, .8, .35) + L('M0 -.175V.175') },
+    mueble_bajo: { cat: 'coc', name: 'Mueble bajo de cocina', ud: 0, w: 0.60, l: 0.60, h: 0.90, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.3, -.3, .3, .3, .1, .88, WD), B(-.31, -.31, .31, .31, .88, .92, '#d9d4c7')], sym: R(-.3, -.3, .6, .6) + L('M-.3 0H.3') },
+    isla: { cat: 'coc', name: 'Isla de cocina', ud: 0, w: 1.60, l: 0.90, h: 0.92, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.8, -.45, .8, .45, .1, .88, WD), B(-.83, -.48, .83, .48, .88, .92, '#e3e0d8')], sym: R(-.8, -.45, 1.6, .9) + L('M-.8 0H.8') },
+    mueble_bano: { cat: 'mob', name: 'Mueble de baño (lavamanos)', ud: 0, w: 0.80, l: 0.48, h: 0.85, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.4, -.24, .4, .24, .1, .8, WD), B(-.41, -.25, .41, .25, .8, .85, '#e8ecee')], sym: R(-.4, -.24, .8, .48) + L('M-.4 0H.4') },
+    sofa_3: { cat: 'mob', name: 'Sofá de 3 puestos', ud: 0, w: 2.20, l: 0.90, h: 0.85, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-1.1, -.45, 1.1, .45, .2, .45, '#8a9a95'), B(-1.1, .3, 1.1, .45, .45, .85, '#7d8c87')], sym: R(-1.1, -.45, 2.2, .9) + L('M-1.1 .3H1.1') },
+    cama_king: { cat: 'mob', name: 'Cama king', ud: 0, w: 1.80, l: 2.00, h: 0.60, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.9, -1, .9, 1, .3, .6, '#e8e4da'), B(-.95, -1.04, .95, -.96, .3, 1.0, WD)], sym: R(-.9, -1, 1.8, 2) + L('M-.9 -.9H.9') },
+    comedor_6: { cat: 'mob', name: 'Comedor 6 puestos', ud: 0, w: 1.80, l: 0.90, h: 0.76, dmin: 0, out: [0, 0], free: true,
+      parts: [B(-.9, -.45, .9, .45, .72, .76, WD), B(-.85, -.4, -.8, -.35, 0, .72, DK), B(.8, -.4, .85, -.35, 0, .72, DK), B(-.85, .35, -.8, .4, 0, .72, DK), B(.8, .35, .85, .4, 0, .72, DK)], sym: R(-.9, -.45, 1.8, .9) }
+  });
   HP.FIXCAT = { san: 'Aparatos sanitarios', coc: 'Cocina y ropas', red: 'Red y accesorios', mob: 'Mobiliario' };
 })(window.HP);
