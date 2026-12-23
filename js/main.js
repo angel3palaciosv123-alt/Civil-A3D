@@ -87,7 +87,9 @@
   ['A', 'R'].forEach(k => {
     $('#tab' + k).onclick = () => setBar(k, false);
     $('#tools' + k + ' .tcol').onclick = () => setBar(k, true);
-    try { if (localStorage.getItem(BAR_KEY[k])) document.body.classList.add('off' + k); } catch (e) {}
+    // En teléfono las barras empiezan plegadas para dejar la vista libre; se abren con su pestaña
+    const phone = window.matchMedia('(max-width: 900px)').matches;
+    try { if (localStorage.getItem(BAR_KEY[k]) !== null || phone) document.body.classList.add('off' + k); } catch (e) { if (phone) document.body.classList.add('off' + k); }
   });
   // acciones de la cinta: copiar, girar y abrir la pestaña Tablas
   const showTab = t => {

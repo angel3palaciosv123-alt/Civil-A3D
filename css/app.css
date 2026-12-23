@@ -585,3 +585,10 @@ body.offA #pane2d .lvbar{left:42px}
 .cxhead span{display:block;font-size:12px;color:#5d6f6a;margin-top:2px}
 .apu-t tr.sec td{background:#e8f3ef;color:#0f4d42;font-weight:700;font-size:12px}
 .apu-t td.c{text-align:center}
+
+/* ---------- Teléfono: la cinta de edición es una sola fila que se desplaza en horizontal ---------- */
+@media (max-width:900px){
+  #ribbon{flex-wrap:nowrap;height:46px;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #ribbon::-webkit-scrollbar{display:none}
+  #ribbon .rb{flex:0 0 auto}
+}
