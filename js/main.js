@@ -142,6 +142,8 @@
     pool: { forma: 'rect', w: 4, l: 8, prof: 1.5, col: '#5fb8d6' }
   };
   try { Object.assign(TO, JSON.parse(localStorage.getItem('civila3d.tools') || '{}')); } catch (e) {}
+  // versiones anteriores dejaban el agua en el aire: ahora va bajo el piso
+  if (TO.pipe && ((TO.pipe.sys === 'AF' && +TO.pipe.z === 0.5) || (TO.pipe.sys === 'AC' && +TO.pipe.z === 0.6))) TO.pipe.z = HP.SYS[TO.pipe.sys].z;
   const N = (k, v, step, lbl, w) => `<label>${lbl} <input type="number" data-o="${k}" value="${v}" step="${step}" style="${w ? 'width:' + w + 'px' : ''}"></label>`;
   // Vistas de muro (cara A y cara B), chips de marco y selector de diseño de puertas/ventanas
   function previewFig(html, cap) { return `<figure style="margin:0;background:#f3f7f6;border:1px solid #d5e4df;border-radius:10px;padding:6px 6px 2px;text-align:center;flex:1;min-width:0">${html.replace('<svg ', '<svg style="width:100%;height:auto" ')}<figcaption style="font-size:11px;color:#5d6f6a">${cap}</figcaption></figure>`; }
@@ -214,7 +216,7 @@
       case 'furniture': h = `${tip('Elige el mueble en el cuadro y toca el plano para colocarlo')}`; break;
       case 'dim': h = `<span class="ttl">Cota</span>${N('off', o.off, 0.1, 'Separación')}${tip('Dos toques: inicio y fin')}`; break;
       case 'text': h = `<span class="ttl">Texto</span>${tip('Toca donde quieres el rótulo')}`; break;
-      case 'calib': h = `<span class="ttl">Escalar imagen de fondo</span>${tip('Toca dos puntos de una medida conocida del plano y escribe la distancia real')}`; break;
+      case 'calib': h = `<span class="ttl">${plan.soloImg ? 'Escalar imagen de fondo' : 'Escalar todo el dibujo'}</span>${tip('Toca dos puntos de una medida que conozcas y escribe cuánto mide en realidad')}`; break;
     }
     $('#optbar').innerHTML = h;
     plan.opt = Object.assign({}, o);
@@ -346,6 +348,7 @@
     opPick = null; closeModal(); e.stopPropagation();
   });
   function setTool(t) {
+    if (t === 'calib') plan.soloImg = false;
     plan.setTool(t); $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
     $('#plan').style.cursor = t === 'select' || t === 'multi' ? 'default' : t === 'pan' ? 'grab' : 'crosshair';
     // herramientas de dibujo: el cuadro de opciones aparece al elegirlas; al aceptar, el puntero queda activo
@@ -438,7 +441,7 @@
     plan.select(sel); v3.sel = sel; v3.dirty = true;
     if (tab !== 'tables' || !sel) { tab = sel ? 'props' : tab; }
     renderTabs(); renderPanel();
-    if (sel && innerWidth <= 900 && tab === 'props') $('#side').classList.add('open');
+    if (sel && innerWidth <= 900 && tab === 'props' && !['move', 'paste', 'calib'].includes(plan.tool)) $('#side').classList.add('open');
   });
   HP.on('change', () => { renderLevels(); plan._udCache = HP.computeUD(); plan.dirty = true; v3.dirty = true; if (sel && !HP.findAny(sel.kind, sel.id)) sel = null; renderPanel(); updWarn(); });
   HP.on('live', () => { v3.dirty = true; });
@@ -568,6 +571,8 @@
     HP.commit();
   });
   $('#panel').addEventListener('click', e => {
+    const dx = e.target.closest('[data-deltxt]');
+    if (dx) { HP.P.texts = HP.P.texts.filter(q => q.id !== dx.dataset.deltxt); plan.group = []; sel = null; plan.sel = null; HP.commit(); plan.dirty = true; renderPanel(); return; }
     const b = e.target.closest('[data-a],[data-sel],[data-tt],[data-lay],[data-rl],[data-rw]'); if (!b) return;
     if (b.dataset.sel) { const [k, id] = b.dataset.sel.split(':'); HP.emit('select', { kind: k, id }); tab = b.dataset.keep ? tab : tab; renderTabs(); renderPanel(); return; }
     if (b.dataset.tt) { tableTab = b.dataset.tt; renderPanel(); return; }
@@ -593,7 +598,7 @@
       case 'memo': report(); break;
       case 'autodim': { const n = HP.autoDims(); HP.toast(n ? `${n} cotas creadas (ejes de muros y total)` : 'Dibuja muros primero'); break; }
       case 'bgdel': HP.P.bg = null; HP.commit(); break;
-      case 'bgcal': setTool('calib'); if (innerWidth <= 900) $('#side').classList.remove('open'); break;
+      case 'bgcal': setTool('calib'); plan.soloImg = true; optbar(); if (innerWidth <= 900) $('#side').classList.remove('open'); break;
       case 'refdel': HP.P.ref = { segs: [], texts: [], layers: [] }; HP.commit(); renderPanel(); break;
     }
   });
@@ -629,7 +634,7 @@
     const b = e.target.closest('[data-a]'); if (!b) return; const k = b.dataset.a;
     if (k === 'slall') { HP.solidOff = {}; }
     if (k === 'slnone') { HP.solidOff = {}; (HP.P.solids || []).forEach(x => HP.solidOff[x.layer || 'SÓLIDOS'] = true); }
-    if (k === 'bgcal') setTool('calib');
+    if (k === 'bgcal') { setTool('calib'); plan.soloImg = true; }
     if (k === 'bgdel') { HP.P.bg = null; plan.dirty = true; HP.commit(); }
     if (k.startsWith('sl')) { syncLayers(); $('#mLay').innerHTML = layersHTML(); }
   });
@@ -722,8 +727,9 @@
   function layersHTML() {
     const L = HP.layers, P = HP.P;
     const t = (k, l, sw) => `<label class="lyr"><input type="checkbox" data-lay="${k}" ${L[k] !== false ? 'checked' : ''}><span class="eye">${EYE_SVG}</span>${visTxt(k)}${sw ? `<i class="sw" style="background:${sw}"></i>` : ''}<span class="nm">${l}</span>${lkBtn(k)}</label>`;
-    let h = `<div class="card"><h3>Elementos</h3>${t('walls', 'Muros')}${t('openings', 'Puertas y ventanas (3D)')}${t('floors', 'Pisos')}${t('fixtures', 'Aparatos sanitarios y cocina')}${t('furniture', 'Mobiliario (camas, sofás, mesas…)')}${t('solids', 'Estructuras y elementos importados')}${t('fittings', 'Símbolos de accesorios (planta)')}${t('labels', 'Etiquetas de tubería (planta)')}${t('zlabels', 'Cotas de batea en extremos (planta)')}</div>`;
+    let h = `<div class="card"><h3>Elementos</h3>${t('walls', 'Muros')}${t('openings', 'Puertas y ventanas (3D)')}${t('floors', 'Pisos')}${t('fixtures', 'Aparatos sanitarios y cocina')}${t('furniture', 'Mobiliario (camas, sofás, mesas…)')}${t('solids', 'Estructuras y elementos importados')}${t('fittings', 'Símbolos de accesorios (planta)')}${t('texts', 'Textos que escribiste')}${t('dims', 'Cotas')}${t('names', 'Nombres en planta (aparatos, pisos, figuras)')}${t('labels', 'Etiquetas de tubería (planta)')}${t('zlabels', 'Cotas de batea en extremos (planta)')}</div>`;
     h += `<div class="card"><h3>Redes y colores</h3><div class="netgrid">${Object.entries(HP.SYS).map(([k, s]) => `<div class="lyr"><input type="checkbox" data-lay="${k}" ${L[k] !== false ? 'checked' : ''}><span class="eye">${EYE_SVG}</span>${visTxt(k)}<input type="color" data-sc="${k}" value="${HP.sysColor(k)}" title="Color del sistema"><span class="nm">${s.short} · ${s.name}</span>${lkBtn(k)}</div>`).join('')}</div><p class="small">Cambia el color de cada sistema aquí, o el de una tubería puntual desde sus propiedades.</p></div>`;
+    if ((P.texts || []).length) h += `<div class="card"><h3>Textos (${P.texts.length})</h3>${P.texts.map(q => `<div class="lyr"><span class="nm">${HP.esc(q.t)}</span><button class="btn del" data-deltxt="${q.id}" style="padding:3px 10px">Borrar</button></div>`).join('')}</div>`;
     const sl = [...new Set((P.solids || []).map(s => s.layer || 'SÓLIDOS'))].sort();
     if (sl.length) { HP.solidOff = HP.solidOff || {}; h += `<div class="card"><h3>Capas del modelo importado</h3>${sl.map(l => { const c = (P.solids.find(s => (s.layer || 'SÓLIDOS') === l) || {}).col || '#999', n = P.solids.filter(s => (s.layer || 'SÓLIDOS') === l).length; return `<label class="lyr"><input type="checkbox" data-sl="${HP.esc(l)}" ${HP.solidOff[l] ? '' : 'checked'}><i class="sw" style="background:${c}"></i><span class="nm">${HP.esc(l.replace(/^3D-/, '').toLowerCase().replace(/^./, m => m.toUpperCase()))} <span class="small">(${n})</span></span></label>`; }).join('')}<div class="btns"><button class="btn" data-a="slall">Mostrar todas</button><button class="btn" data-a="slnone">Ocultar todas</button></div></div>`; }
     if (P.bg) h += `<div class="card"><h3>Imagen de fondo</h3>${t('bg', 'Mostrar imagen')}<label class="lyr">Opacidad <input id="bgOp" type="range" min="0.05" max="1" step="0.05" value="${P.bg.op ?? 0.5}" style="flex:1;accent-color:#17695a"></label>
@@ -742,7 +748,7 @@
   $('#bUndo').onclick = () => HP.undo(); $('#bRedo').onclick = () => HP.redo();
   const sideToggle = () => { if (matchMedia('(max-width: 900px)').matches) $('#side').classList.toggle('open'); else { const c = document.body.classList.toggle('side-off'); try { localStorage.setItem('civila3d.sideOff', c ? '1' : ''); } catch (e) {} plan.dirty = true; v3.dirty = true; } };
   try { if (localStorage.getItem('civila3d.sideOff')) document.body.classList.add('side-off'); } catch (e) {}
-  $('#bSheet').onclick = sideToggle; $('#sideTab').onclick = sideToggle;
+  $('#sideTab').onclick = sideToggle;
   const sideWatch = new MutationObserver(() => renderTabs());
   [document.body, $('#side')].forEach(n => sideWatch.observe(n, { attributes: true, attributeFilter: ['class'] }));
   $('.sheetgrip').onclick = () => $('#side').classList.remove('open');
@@ -843,19 +849,6 @@
       else act(j);
     }, n * 500));
   }
-  // coordenadas por teclado mientras se dibuja: x;y absoluta · @dx;dy relativa · @largo<ángulo
-  $('#cmdXY').addEventListener('keydown', e => {
-    if (e.key !== 'Enter') return;
-    const s = e.target.value.trim().replace(/\s+/g, ' ');
-    if (['select', 'pan', 'erase', 'calib'].includes(plan.tool)) return HP.toast('Elige primero una herramienta de dibujo (Muro, Tubería, Recinto…)');
-    const last = plan.chain ? plan.chain.last : { x: 0, y: 0 };
-    let pt = null, m;
-    if ((m = s.match(/^@\s*([\d.]+)\s*<\s*(-?[\d.]+)$/))) { const L = +m[1], a = +m[2] * Math.PI / 180; pt = { x: last.x + L * Math.cos(a), y: last.y + L * Math.sin(a) }; }
-    else if ((m = s.match(/^(@?)\s*(-?[\d.]+)\s*[;, ]\s*(-?[\d.]+)$/))) { const x = +m[2], y = +m[3]; pt = m[1] ? { x: last.x + x, y: last.y + y } : { x, y }; }
-    if (!pt || isNaN(pt.x) || isNaN(pt.y)) return HP.toast('Formato: x;y  ·  @dx;dy  ·  @largo<ángulo');
-    plan.click(pt); plan.dirty = true; e.target.value = '';
-    HP.toast(`Punto en x ${pt.x.toFixed(2)} · y ${pt.y.toFixed(2)} m`);
-  });
   $('#bExport').onclick = () => openExport();
   $('#mBody').addEventListener('click', e => {
     const t = e.target, tb = t.closest('[data-cxtab]');

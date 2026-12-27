@@ -284,6 +284,19 @@
     if (tipo === 'ventana') { post(0); post(L); hor(0.04); hor(H - 0.04); mids(sp).forEach(s => vert(s)); }
     else if (tipo === 'puerta') { post(0, sz * 3); post(L, sz * 3); hor(0.03); hor(H - 0.03); hor(H / 2); mids(sp * 0.92).forEach(s => vert(s)); }
     else if (tipo === 'porton') { post(0, sz * 4); post(L, sz * 4); for (let z = 0.25; z < H - 0.1; z += 0.4) hor(z, sz * 1.4); hor(H - 0.04, sz * 2); mids(0.1).forEach(s => vert(s)); }
+    else if (tipo === 'entrada' || tipo === 'doble' || tipo === 'corredizo') {
+      // puerta de ingreso: marco fijo, hojas con su propio marco, chapa o riel
+      post(0, sz * 4); post(L, sz * 4);
+      const hojas = tipo === 'doble' ? 2 : 1, ancho = L / hojas, g = Math.min(0.04, L * 0.04);
+      for (let n = 0; n < hojas; n++) {
+        const a0 = n * ancho + g, a1 = (n + 1) * ancho - g;
+        vert(a0, sz * 2.2); vert(a1, sz * 2.2);
+        [0.08, H * 0.42, H - 0.06].forEach(z => bar(P(a0, z), P(a1, z), sz * 1.8));
+        for (let s = a0 + 0.11; s < a1 - 0.05; s += 0.11) bar(P(s, 0.08), P(s, H - 0.06), sz);
+        if (tipo !== 'corredizo') { const c = hojas === 2 ? (n ? a0 : a1 - 0.12) : a1 - 0.13; for (let z = 1.0; z <= 1.14; z += 0.035) bar(P(c, z), P(c + 0.12, z), sz * 1.6); }
+      }
+      if (tipo === 'corredizo') { bar(P(0, 0.02), P(L, 0.02), sz * 2.5); bar(P(0, H + 0.06), P(L, H + 0.06), sz * 2); }
+    }
     else if (tipo === 'cerramiento') { for (let s = 0; s <= L + 0.01; s += 1.2) post(Math.min(s, L), sz * 3); for (let z = 0.05; z <= H - 0.05; z += 0.07) hor(z, sz * 0.9); }
     else if (tipo === 'lanzas') { post(0); post(L); hor(0.05); hor(H - 0.04); mids(sp).forEach(s => { vert(s, sz, H); vert(s, sz * 1.6, H + 0.13); }); }
     else if (tipo === 'cuadricula') { post(0, sz * 2); post(L, sz * 2); hor(0.02, sz * 1.4); hor(H - 0.02, sz * 1.4); mids(0.1).forEach(s => vert(s, sz * 0.7)); for (let z = 0.1; z < H; z += 0.1) hor(z, sz * 0.7); }

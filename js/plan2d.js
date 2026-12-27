@@ -80,7 +80,7 @@
       if (lay.floors !== false) P.floors.forEach(f => {
         const x0 = Math.min(f.x1, f.x2), x1 = Math.max(f.x1, f.x2), y0 = Math.min(f.y1, f.y2), y1 = Math.max(f.y1, f.y2);
         out.push(`<rect x="${X(x0)}" y="${Y(y1)}" width="${((x1 - x0) * k).toFixed(1)}" height="${((y1 - y0) * k).toFixed(1)}" fill="${FLOORTINT[f.mat] || '#eee'}" stroke="${isSel('floor', f.id) ? '#ffb020' : 'none'}" stroke-width="2" stroke-dasharray="${isSel('floor', f.id) ? '6 3' : ''}"/>`);
-        if (k > 25) out.push(`<text x="${X((x0 + x1) / 2)}" y="${Y((y0 + y1) / 2)}" class="flbl" text-anchor="middle">${HP.FLOORMAT[f.mat] ? HP.FLOORMAT[f.mat].split(' ')[0] : ''} · ${r2((x1 - x0) * (y1 - y0))} m²</text>`);
+        if (k > 25 && lay.names !== false) out.push(`<text x="${X((x0 + x1) / 2)}" y="${Y((y0 + y1) / 2)}" class="flbl" text-anchor="middle">${HP.FLOORMAT[f.mat] ? HP.FLOORMAT[f.mat].split(' ')[0] : ''} · ${r2((x1 - x0) * (y1 - y0))} m²</text>`);
       });
       // hueco de la escalera que llega desde el piso de abajo
       if (lay.floors !== false) HP.stairHoles(HP.P, HP.P.cur).forEach(h => {
@@ -101,7 +101,7 @@
           if (so.reja && d) out.push(`<path d="${d}" fill="${sel ? '#ffb020' : so.col}" fill-opacity=".92" stroke="${sel ? '#ffb020' : so.col}" stroke-width="${Math.max(1.5, sw * 1.2)}"/>`);
           else if (d) out.push(`<path d="${d}" fill="${so.col}" fill-opacity=".22" fill-rule="evenodd" stroke="${st}" stroke-width="${sw}"/>`);
         }
-        const pts = HP.solidPts(so); if (k > 28 && pts.length && !so.reja && !/Columna|Aspersor|Losa|Viga|Pérgola/.test(so.name)) {
+        const pts = HP.solidPts(so); if (k > 28 && lay.names !== false && pts.length && !so.reja && !/Columna|Aspersor|Losa|Viga|Pérgola/.test(so.name)) {
           const cx = pts.reduce((s2, q) => s2 + q[0], 0) / pts.length, cy = pts.reduce((s2, q) => s2 + q[1], 0) / pts.length;
           out.push(`<text x="${X(cx)}" y="${Y(cy)}" text-anchor="middle" class="flbl" style="font-weight:600;fill:${HP.shadeHex(so.col, 0.55)}">${HP.esc(so.name)}</text>`);
         }
@@ -159,7 +159,7 @@
         });
       });
       // cotas
-      P.dims.forEach(d => {
+      if (lay.dims !== false) P.dims.forEach(d => {
         const L = HP.dist(d.a, d.b); if (L < 1e-4) return;
         const u = { x: (d.b.x - d.a.x) / L, y: (d.b.y - d.a.y) / L }, n = { x: -u.y * (d.off || 0.4), y: u.x * (d.off || 0.4) };
         const A = { x: d.a.x + n.x, y: d.a.y + n.y }, B = { x: d.b.x + n.x, y: d.b.y + n.y }, col = isSel('dim', d.id) ? '#ffb020' : (d.col || '#5c6f6a');
@@ -171,7 +171,7 @@
       P.fixtures.forEach(f => { const mob = (HP.FIX[f.type] || {}).cat === 'mob'; if (mob ? lay.furniture === false : lay.fixtures === false) return;
         const sel = isSel('fixture', f.id);
         out.push(`<g transform="translate(${X(f.x)} ${Y(f.y)}) scale(${k.toFixed(3)} ${(-k).toFixed(3)}) rotate(${f.rot || 0}) scale(${HP.fixScale(f)[0].toFixed(3)} ${HP.fixScale(f)[1].toFixed(3)})" fill="#fff" stroke="${sel ? '#ffb020' : '#3a4a46'}" stroke-width="${((sel ? 2.2 : 1.1) / k).toFixed(4)}">${(HP.FIX[f.type] || {}).sym || ''}</g>`);
-        if (k > 48 && HP.FIX[f.type].cat !== 'mob' && !HP.FIX[f.type].ud && !clean) { const T = HP.FIX[f.type]; out.push(`<text x="${X(f.x)}" y="${(this.sy(f.y) + T.l * k / 2 + 11).toFixed(1)}" text-anchor="middle" class="flbl">${HP.esc(T.name)}</text>`); }
+        if (k > 48 && lay.names !== false && HP.FIX[f.type].cat !== 'mob' && !HP.FIX[f.type].ud && !clean) { const T = HP.FIX[f.type]; out.push(`<text x="${X(f.x)}" y="${(this.sy(f.y) + T.l * k / 2 + 11).toFixed(1)}" text-anchor="middle" class="flbl">${HP.esc(T.name)}</text>`); }
         if (HP.FIX[f.type].ud) { const o = HP.fixOutlet(f); out.push(`<circle cx="${X(o.x)}" cy="${Y(o.y)}" r="3" fill="${HP.SYS.SAN.color}"/>`); }
       });
       // tuberías: ancho real del tubo (diámetro exterior) a escala 1:1
@@ -184,7 +184,7 @@
           const r = Math.max(3, HP.dOut(p.d) * k / 2);
           out.push(`<circle cx="${X(p.a.x)}" cy="${Y(p.a.y)}" r="${r.toFixed(1)}" fill="${S.color}" fill-opacity=".25" stroke="${sel ? '#ffb020' : S.color}" stroke-width="${sel ? 3 : 1.6}"/>`);
           out.push(`<path d="M${(this.sx(p.a.x) - r * .7).toFixed(1)} ${(this.sy(p.a.y) - r * .7).toFixed(1)}l${(r * 1.4).toFixed(1)} ${(r * 1.4).toFixed(1)}m0 ${(-r * 1.4).toFixed(1)}l${(-r * 1.4).toFixed(1)} ${(r * 1.4).toFixed(1)}" stroke="${S.color}" stroke-width="1"/>`);
-          if (k > 22 && HP.pipeLen(p) >= 0.5) lbls.push({ x: this.sx(p.a.x) + r + 6 + 30, y: this.sy(p.a.y) - r - 6, t: `${p.sys === 'VEN' ? 'VEN' : HP.SYS[p.sys].gravity ? 'BAN' : 'SUB ' + HP.SYS[p.sys].short} Ø${HP.fmtD(p.d)}`, col: S.color, ang: 0, pri: 2 });
+          if (k > 22 && HP.pipeLen(p) >= 0.5 && !((p.sys === 'AF' || p.sys === 'AC') && Math.max(p.za, p.zb) < 1.5)) lbls.push({ x: this.sx(p.a.x) + r + 6 + 30, y: this.sy(p.a.y) - r - 6, t: `${p.sys === 'VEN' ? 'VEN' : HP.SYS[p.sys].gravity ? 'BAN' : 'SUB ' + HP.SYS[p.sys].short} Ø${HP.fmtD(p.d)}`, col: S.color, ang: 0, pri: 2 });
           return;
         }
         if (sel) out.push(`<path d="M${X(p.a.x)} ${Y(p.a.y)}L${X(p.b.x)} ${Y(p.b.y)}" stroke="#ffb020" stroke-width="${sw + 6}" opacity=".45" stroke-linecap="round"/>`);
@@ -226,7 +226,7 @@
         out.push(`<g transform="translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${deg.toFixed(1)})"><rect x="${(-w / 2).toFixed(1)}" y="${-h / 2}" width="${w.toFixed(1)}" height="${h}" rx="${l.tiny ? 3 : 8}" fill="#fff" stroke="${l.col}" stroke-width=".8" opacity=".95"/><text x="0" y="${l.tiny ? 3.4 : 4}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="${l.col}">${HP.esc(l.t)}</text></g>`);
       });
       // textos
-      P.texts.forEach(t => out.push(`<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${Math.max(9, (t.h || 0.2) * k).toFixed(1)}" fill="${isSel('text', t.id) ? '#e09200' : (t.col || '#1d2b28')}" font-weight="600" style="font-family:${(HP.FONTS[t.font] || HP.FONTS.sans)[0]}">${HP.esc(t.t)}</text>`));
+      if (lay.texts !== false) P.texts.forEach(t => out.push(`<text x="${X(t.x)}" y="${Y(t.y)}" font-size="${Math.max(9, (t.h || 0.2) * k).toFixed(1)}" fill="${isSel('text', t.id) ? '#e09200' : (t.col || '#1d2b28')}" font-weight="600" style="font-family:${(HP.FONTS[t.font] || HP.FONTS.sans)[0]}">${HP.esc(t.t)}</text>`));
       out.push(this._scaleBar(clean));
       if (clean) return out.join('');
       // asas de la selección
@@ -350,6 +350,20 @@
         const onSeg = (a, b, extra) => { const pr = HP.projSeg(w, a, b); if (pr.d < bd * 0.7) { bd = pr.d / 0.7; best = Object.assign({ x: pr.x, y: pr.y, kind: 'on' }, extra); } };
         P.pipes.forEach(p => { if (!p.vert) onSeg(p.a, p.b, { pipe: p, on: true }); });
         if (best) return this._ortho(best, true);
+        if (this.tool === 'wall' || this.tool === 'reja' || this.tool === 'dim') {
+          // sobre un muro: con orto, el trazo se prolonga recto hasta tocarlo
+          const o = this._ortho({ x: w.x, y: w.y, kind: 'grid' }), c = this.chain;
+          if (c && c.mode !== 'rect' && P.settings.ortho) {
+            const a = c.last, dx = o.x - a.x, dy = o.y - a.y;
+            for (const q of P.walls) { const ex = q.b.x - q.a.x, ey = q.b.y - q.a.y, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+              const t = ((q.a.x - a.x) * ey - (q.a.y - a.y) * ex) / den, u = ((q.a.x - a.x) * dy - (q.a.y - a.y) * dx) / den;
+              if (t <= 1e-3 || u < 0 || u > 1) continue; const X = a.x + dx * t, Y = a.y + dy * t;
+              if (Math.hypot(X - o.x, Y - o.y) < tol * 0.7) return { x: r2(X), y: r2(Y), kind: 'end' }; }
+          } else {
+            for (const q of P.walls) { const pr = HP.projSeg(w, q.a, q.b); if (pr.d < tol * 0.6) return { x: r2(pr.x), y: r2(pr.y), kind: 'on' }; }
+          }
+          return o;
+        }
       }
       return this._ortho({ x: w.x, y: w.y, kind: 'grid' });
     }
@@ -366,26 +380,29 @@
     }
 
     // ---------- selección (hit test) ----------
-    hit(w) { const h = this._hit(w); return h && HP.isLocked(h.kind, h.id) ? null : h; }
-    _hit(w) {
-      const P = HP.vis(), tol = (this._ptype === 'mouse' ? 8 : 14) / this.view.k, lay = HP.layers || {};
+    // todo lo que hay bajo el punto, de lo más pequeño (texto, cota) a lo más grande (piso)
+    under(w) { return this._hitAll(w).filter(h => !HP.isLocked(h.kind, h.id)); }
+    hit(w) { return this.under(w)[0] || null; }
+    _hitAll(w) {
+      const P = HP.vis(), tol = (this._ptype === 'mouse' ? 8 : 14) / this.view.k, lay = HP.layers || {}, out = [], k = this.view.k;
+      if (lay.texts !== false) for (let i = P.texts.length - 1; i >= 0; i--) { const t = P.texts[i], fh = Math.max(9, (t.h || 0.2) * k) / k, wd = String(t.t).length * fh * 0.6;
+        if (w.x > t.x - tol && w.x < t.x + wd + tol && w.y > t.y - fh * 0.3 - tol && w.y < t.y + fh + tol) out.push({ kind: 'text', id: t.id }); }
+      if (lay.dims !== false) for (const d of P.dims) { const L = HP.dist(d.a, d.b) || 1, n = { x: -(d.b.y - d.a.y) / L * (d.off || 0.4), y: (d.b.x - d.a.x) / L * (d.off || 0.4) };
+        if (HP.projSeg(w, { x: d.a.x + n.x, y: d.a.y + n.y }, { x: d.b.x + n.x, y: d.b.y + n.y }).d < tol) out.push({ kind: 'dim', id: d.id }); }
       for (let i = P.pipes.length - 1; i >= 0; i--) { const p = P.pipes[i]; if (lay[p.sys] === false) continue;
-        const d = p.vert ? HP.dist(w, p.a) : HP.projSeg(w, p.a, p.b).d; if (d < tol + HP.dOut(p.d) / 2) return { kind: 'pipe', id: p.id }; }
+        const d = p.vert ? HP.dist(w, p.a) : HP.projSeg(w, p.a, p.b).d; if (d < tol + HP.dOut(p.d) / 2) out.push({ kind: 'pipe', id: p.id }); }
       for (let i = P.fixtures.length - 1; i >= 0; i--) { const f = P.fixtures[i], T = HP.FIX[f.type], r = -(f.rot || 0) * Math.PI / 180;
         const dx = w.x - f.x, dy = w.y - f.y, lx = dx * Math.cos(r) - dy * Math.sin(r), ly = dx * Math.sin(r) + dy * Math.cos(r);
-        if (Math.abs(lx) < T.w / 2 + tol && Math.abs(ly) < T.l / 2 + tol) return { kind: 'fixture', id: f.id }; }
+        if (Math.abs(lx) < T.w / 2 + tol && Math.abs(ly) < T.l / 2 + tol) out.push({ kind: 'fixture', id: f.id }); }
       for (const o of P.openings) { const wl = HP.wallById(o.wall); if (!wl) continue; const L = HP.dist(wl.a, wl.b); const pr = HP.projSeg(w, wl.a, wl.b);
-        if (pr.d < wl.t / 2 + tol && Math.abs(pr.t * L - o.at) < o.w / 2) return { kind: 'opening', id: o.id }; }
-      for (let i = P.walls.length - 1; i >= 0; i--) { const q = P.walls[i]; if (HP.projSeg(w, q.a, q.b).d < q.t / 2 + tol) return { kind: 'wall', id: q.id }; }
-      for (const d of P.dims) { const L = HP.dist(d.a, d.b) || 1, n = { x: -(d.b.y - d.a.y) / L * (d.off || 0.4), y: (d.b.x - d.a.x) / L * (d.off || 0.4) };
-        if (HP.projSeg(w, { x: d.a.x + n.x, y: d.a.y + n.y }, { x: d.b.x + n.x, y: d.b.y + n.y }).d < tol) return { kind: 'dim', id: d.id }; }
-      for (const t of P.texts) if (Math.abs(w.x - t.x - t.t.length * (t.h || 0.2) * 0.3) < t.t.length * (t.h || 0.2) * 0.35 && Math.abs(w.y - t.y - (t.h || 0.2) / 2) < (t.h || 0.2)) return { kind: 'text', id: t.id };
+        if (pr.d < wl.t / 2 + tol && Math.abs(pr.t * L - o.at) < o.w / 2) out.push({ kind: 'opening', id: o.id }); }
+      for (let i = P.walls.length - 1; i >= 0; i--) { const q = P.walls[i]; if (HP.projSeg(w, q.a, q.b).d < q.t / 2 + tol) out.push({ kind: 'wall', id: q.id }); }
       for (const so of (P.solids || [])) { const pts = HP.solidPts(so), r = so.r || 0; if (!pts.length) continue;
         const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
-        if (w.x > Math.min(...xs) - r - tol && w.x < Math.max(...xs) + r + tol && w.y > Math.min(...ys) - r - tol && w.y < Math.max(...ys) + r + tol) return { kind: 'solid', id: so.id }; }
+        if (w.x > Math.min(...xs) - r - tol && w.x < Math.max(...xs) + r + tol && w.y > Math.min(...ys) - r - tol && w.y < Math.max(...ys) + r + tol) out.push({ kind: 'solid', id: so.id }); }
       for (let i = P.floors.length - 1; i >= 0; i--) { const f = P.floors[i];
-        if (w.x > Math.min(f.x1, f.x2) && w.x < Math.max(f.x1, f.x2) && w.y > Math.min(f.y1, f.y2) && w.y < Math.max(f.y1, f.y2)) return { kind: 'floor', id: f.id }; }
-      return null;
+        if (w.x > Math.min(f.x1, f.x2) && w.x < Math.max(f.x1, f.x2) && w.y > Math.min(f.y1, f.y2) && w.y < Math.max(f.y1, f.y2)) out.push({ kind: 'floor', id: f.id }); }
+      return out;
     }
     select(ref) { this.sel = ref; this.dirty = true; }
 
@@ -412,7 +429,11 @@
     // Mover: primer toque = punto base; segundo toque = destino
     _moveClick(pt) {
       const G = this.groupRefs();
-      if (!G.length) { HP.toast('Primero selecciona lo que quieres mover (toca o arrastra un recuadro) y luego toca Mover'); return; }
+      if (!G.length) {
+        const h = this.hit(this._raw || pt);
+        if (!h) { HP.toast('Toca el objeto que quieres mover'); return; }
+        this.group = [h]; this.select(h); HP.emit('select', h); HP.toast('Ahora toca el punto base'); return;
+      }
       if (!this.mv) { this.mv = { base: { x: pt.x, y: pt.y } }; HP.toast('Toca el punto de destino'); return; }
       const dx = pt.x - this.mv.base.x, dy = pt.y - this.mv.base.y; this.mv = null;
       if (Math.hypot(dx, dy) < 1e-4) { HP.toast('Movimiento cancelado'); return; }
@@ -435,7 +456,10 @@
       const P = HP.P, V = HP.vis(), o = this.opt, LV = HP.curLv();
       switch (this.tool) {
         case 'select': case 'multi': {
-          const h = this.hit(pt);
+          // varias cosas en el mismo sitio: cada toque pasa a la siguiente
+          const L = this.under(pt), at = this._selAtDown, i = at ? L.findIndex(g => g.kind === at.kind && g.id === at.id) : -1;
+          const h = i >= 0 && this.tool === 'select' && !this._shift ? L[(i + 1) % L.length] : L[0] || null;
+          if (L.length > 1 && i < 0 && this.tool === 'select') HP.toast('Hay ' + L.length + ' elementos aquí: toca otra vez para pasar al siguiente');
           if ((this._shift || this.tool === 'multi') && h) this._toggleG(h); else { this.group = h ? [h] : []; this.select(h); }
           HP.emit('select', this.sel); return;
         }
@@ -486,14 +510,16 @@
           return;
         }
         case 'calib': {
-          if (!P.bg) return HP.toast('Primero carga una imagen de fondo');
+          const soloImg = this.soloImg;
+          if (soloImg && !P.bg) return HP.toast('Primero carga una imagen de fondo');
           if (!this.calib || !this.calib.a) { this.calib = { a: pt }; HP.toast('Ahora toca el segundo punto de la distancia conocida'); return; }
           const a = this.calib.a, d = HP.dist(a, pt); this.calib = null;
-          HP.ask('Escalar imagen de fondo', 'Distancia real entre los dos puntos (m)', d.toFixed(2)).then(v => {
+          HP.ask(soloImg ? 'Escalar solo la imagen' : 'Escalar todo el dibujo', 'Ahora mide ' + d.toFixed(2) + ' m. ¿Cuánto mide en realidad? (m)', d.toFixed(2)).then(v => {
             const real = parseFloat(String(v || '').replace(',', '.')); if (!(real > 0) || d < 1e-6) return;
             const f = real / d, bg = P.bg;
-            bg.x = a.x + (bg.x - a.x) * f; bg.y = a.y + (bg.y - a.y) * f; bg.w *= f; bg.h *= f;
-            HP.commit(); HP.toast('Imagen escalada ×' + f.toFixed(3)); this.setTool('select'); HP.emit('tool', 'select');
+            if (soloImg) { bg.x = a.x + (bg.x - a.x) * f; bg.y = a.y + (bg.y - a.y) * f; bg.w *= f; bg.h *= f; }
+            else HP.scaleAll(a, f);
+            HP.commit(); HP.toast((soloImg ? 'Imagen escalada ×' : 'Dibujo escalado ×') + f.toFixed(3)); this.setTool('select'); HP.emit('tool', 'select'); if (!soloImg) this.fit();
           });
           return;
         }
@@ -534,7 +560,7 @@
           const q = pt.pipe, za = HP.zA(q), zb = HP.zB(q);
           z = (pt.end === 'a' ? za : pt.end === 'b' ? zb : za + (zb - za) * HP.projSeg(pt, q.a, q.b).t) - HP.curLv().z;
         }
-        this.chain = { mode: 'line', last: { x: pt.x, y: pt.y }, z }; HP.emit('chain', this.chain); return;
+        this.chain = { mode: 'line', last: { x: pt.x, y: pt.y }, z, fix: pt.fix }; HP.emit('chain', this.chain); return;
       }
       const a = this.chain.last; if (HP.dist(a, pt) < 0.02) return;
       if (this.tool === 'wall') {
@@ -551,7 +577,10 @@
       } else {
         const S = HP.SYS[o.sys];
         const p = HP.normPipe({ id: HP.uid('p'), sys: o.sys, lv: HP.P.cur, a: { x: a.x, y: a.y }, b: { x: pt.x, y: pt.y }, za: HP.r3(this.chain.z), zb: S.gravity ? undefined : HP.r3(this.chain.z), d: o.d || S.d, slope: S.gravity ? +(o.slope ?? S.slope) : 0, col: o.col || undefined });
-        P.pipes.push(p); this.chain.z = p.zb;
+        P.pipes.push(p);
+        if (this.chain.fix) HP.riserAt(o.sys, this.chain.fix, a, p.za);
+        if (pt.fix) HP.riserAt(o.sys, pt.fix, pt, p.zb);
+        this.chain.fix = null; this.chain.z = p.zb;
         // si termina sobre otra tubería, termina el trazado (empalme)
         if (pt.pipe && pt.pipe.id !== p.id) { this.chain = null; HP.emit('chain', null); HP.commit(); return; }
       }
@@ -571,7 +600,7 @@
           return this.drag = { mode: 'handle', o, idx: i, kind: s.kind, linked };
         }
       }
-      const h = this.hit(w);
+      const L = this.under(w), h = (s && L.find(g => g.kind === s.kind && g.id === s.id)) || L[0];
       if (h && this.tool === 'multi') return this.drag = { mode: 'none' }; // en Varios, el toque solo suma o quita (lo hace click)
       if (h) {
         // si el elemento forma parte de una selección múltiple, se mueve todo el conjunto
@@ -628,7 +657,7 @@
       svg.addEventListener('contextmenu', e => { e.preventDefault(); if (this.chain) this.finishChain(); });
       svg.addEventListener('pointerdown', e => {
         svg.setPointerCapture(e.pointerId); const p = W(e); ptrs.set(e.pointerId, p);
-        this._ptype = e.pointerType || 'mouse'; this._shift = !!e.shiftKey;
+        this._ptype = e.pointerType || 'mouse'; this._shift = !!e.shiftKey; this._selAtDown = this.sel;
         if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.X - b.X, a.Y - b.Y), m: { X: (a.X + b.X) / 2, Y: (a.Y + b.Y) / 2 } }; down = null; this.drag = null; return; }
         down = { X: p.X, Y: p.Y, btn: e.button, type: e.pointerType, moved: 0 };
         if (e.button === 1 || this.tool === 'pan' || this._space) { down.pan = true; return; }
@@ -660,7 +689,7 @@
         const p = W(e), w = { x: this.wx(p.X), y: this.wy(p.Y) };
         if (this.tool === 'select' || this.tool === 'multi') { if (this.drag && this.drag.mode !== 'pan' && down.moved > 4) this.endDrag(); else { this.drag = null; if (down.moved <= 6) this.click(w); } }
         else if (!down.pan && down.btn === 0 && (down.moved < 8 || down.type !== 'mouse')) {
-          const pt = this.snap(w); this.hover = pt; this.click(pt);
+          const pt = this.snap(w); this.hover = pt; this._raw = w; this.click(pt);
         }
         down = null; this.dirty = true;
       };

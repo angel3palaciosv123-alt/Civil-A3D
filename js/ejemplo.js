@@ -41,6 +41,7 @@
     ];
     P.floors = [{ id: 'fl1', x1: 0, y1: 0, x2: 7, y2: 12, mat: 'ceramica' }];
     P.settings = Object.assign({}, P.settings, { scale: 50 });
+    HP.tidyWater(P);
     return P;
   };
 })(window.HP);

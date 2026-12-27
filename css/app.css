@@ -656,3 +656,26 @@ input,select,textarea{font-size:16px}
   #top .tb{padding:6px 7px}
   #top .seg button{padding:6px 7px}
 }
+
+/* línea de comandos (estilo AutoCAD) */
+#cli{position:relative;display:flex;align-items:center;gap:8px;padding:5px 8px;background:#f4f8f7;border-top:1px solid var(--line);min-width:0}
+#cliMsg{flex:1;min-width:0;font-size:12px;color:var(--g900);font-weight:600;line-height:1.25}
+#cli .cmd{width:230px;flex:0 1 230px;min-width:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:6px 9px}
+#cliGo,#cliDir button{border:1px solid var(--line);background:#fff;color:var(--g800);border-radius:8px;min-width:32px;height:30px;font-size:15px;cursor:pointer}
+#cliDir{display:flex;gap:3px}
+#cliDir[hidden]{display:none}
+#cliSug{position:absolute;right:8px;bottom:100%;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.16);z-index:30;min-width:230px;overflow:hidden}
+#cliSug:empty{display:none}
+#cliSug button{display:flex;justify-content:space-between;gap:14px;border:0;background:transparent;padding:8px 12px;font-size:12.5px;text-align:left;cursor:pointer;color:var(--ink)}
+#cliSug button:hover,#cliSug button:first-child{background:var(--g100)}
+#cliSug kbd{font-family:ui-monospace,Menlo,monospace;color:var(--mut)}
+@media (max-width:600px){#cli{gap:5px;padding:5px 6px}#cli .cmd{width:104px;flex:0 0 104px;min-width:0;font-size:16px}#cliMsg{font-size:11px}#cliDir button{min-width:28px}}
+/* cuadros de herramientas: sin velo gris; tocar afuera los cierra */
+#modal.tool{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#modal.tool .mbox{border:1px solid var(--line);box-shadow:0 18px 55px rgba(8,44,38,.28)}
+/* menús de la vista 3D dentro de la pantalla del teléfono */
+@media (max-width:900px){.v3bar .v3dd{position:fixed;left:8px;right:8px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));min-width:0;max-width:none;max-height:55vh;overflow:auto}.v3bar .v3dd label.ck input[type=range]{min-width:0;width:100%;flex:1 1 100%}}
+#cli{z-index:25}
+#toast{margin-bottom:44px}
+/* En 3D a pantalla completa la barra de vista no queda bajo las paletas */
+@media (min-width:901px){#views.v-3d .v3bar{left:182px}}

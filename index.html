@@ -48,7 +48,6 @@
       <button class="tb" id="bExport"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Exportar</span></button>
     </div>
     <button class="ib" id="bHelp" title="Ayuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/></svg></button>
-    <button class="ib" id="bSheet" title="Mostrar u ocultar el panel lateral"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   </header>
   <div id="ribbon"></div>
 
@@ -89,7 +88,7 @@
             <div class="menu"><button class="chip" data-menu="m3dopt">Capas 3D ▾</button>
               <div class="dd v3dd" id="m3dopt">
                 <label class="ck"><input type="checkbox" id="cPersp"> Perspectiva</label>
-                <label class="ck"><input type="checkbox" id="cEdges" checked> Aristas (estilo SketchUp)</label>
+                <label class="ck"><input type="checkbox" id="cEdges" checked> Aristas</label>
                 <label class="ck"><input type="checkbox" id="cShadow" checked> Sombras</label>
                 <label class="ck"><input type="checkbox" id="cTerrain" checked> Terreno con grama</label>
                 <label class="ck"><input type="checkbox" id="cFit" checked> Accesorios (codos, yees, tees)</label>
@@ -101,7 +100,14 @@
           </div>
         </div>
       </div>
-      <div id="status"><span id="stXY">x 0.00 · y 0.00</span><input id="cmdXY" class="cmd" placeholder="x;y · @dx;dy · @largo<ángulo" title="Escribe un punto y pulsa Enter. x;y: coordenada absoluta · @dx;dy: relativa al último punto · @largo<ángulo: longitud y ángulo en grados desde el último punto"><span class="sep"></span>
+      <div id="cli">
+        <div id="cliSug" role="listbox"></div>
+        <span id="cliMsg"></span>
+        <div id="cliDir" hidden><button data-dir="180" aria-label="Hacia la izquierda">←</button><button data-dir="90" aria-label="Hacia arriba">↑</button><button data-dir="270" aria-label="Hacia abajo">↓</button><button data-dir="0" aria-label="Hacia la derecha">→</button></div>
+        <input id="cmdXY" class="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Línea de comandos" placeholder="Escribe un comando (muro, mover…)">
+        <button id="cliGo" aria-label="Aceptar">⏎</button>
+      </div>
+      <div id="status"><span id="stXY">x 0.00 · y 0.00</span>
         <span class="ckw"><label class="ck"><input type="checkbox" id="sGrid" checked><svg class="sico" viewBox="0 0 24 24"><path d="M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v18 M15 3v18"/></svg> Rejilla</label><span class="inf" tabindex="0" data-name="Rejilla" data-tip="Cuadrícula de referencia en la planta. Es solo visual: no cambia lo que dibujas.">i</span></span>
         <span class="ckw"><label class="ck"><input type="checkbox" id="sOrtho" checked><svg class="sico" viewBox="0 0 24 24"><path d="M4 4v16h16 M4 20L14 10"/></svg> Orto 45°</label><span class="inf" tabindex="0" data-name="Orto 45°" data-tip="Al dibujar, la línea se fuerza a horizontal, vertical o a 45°. Sirve para muros rectos.">i</span></span>
         <span class="ckw"><label class="ck"><input type="checkbox" id="sOsnap" checked><svg class="sico" viewBox="0 0 24 24"><path d="M5 4v7a7 7 0 0 0 14 0V4h-4v7a3 3 0 0 1-6 0V4z"/></svg> Imán a objetos</label><span class="inf" tabindex="0" data-name="Imán a objetos" data-tip="El cursor se pega a esquinas, extremos y salidas de aparatos que estén cerca.">i</span></span>
@@ -133,6 +139,7 @@
 <script src="js/muebles.js"></script>
 <script src="js/meson.js"></script>
   <script src="js/ejemplo.js"></script>
+  <script src="js/redes.js"></script>
   <script src="js/modelos.js"></script>
   <script src="js/hoja.js"></script>
   <script src="js/apu.js"></script>
@@ -152,6 +159,7 @@
   <script src="js/cargas.js"></script>
   <script src="js/inicio.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/cli.js"></script>
   <script>
     // instalar como aplicación (acceso directo con ícono) y trabajar sin internet
     try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}

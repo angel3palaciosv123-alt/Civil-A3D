@@ -269,7 +269,7 @@
         piso(g0, D, g1, y1, 'adoquin');
         lindero([0, D], [0, y1]); lindero([0, y1], [g0, y1]); lindero([g1, y1], [XR, y1]);
         if (!x.side) lindero([W, D], [W, y1]);
-        if (x.rejas) { reja('porton', [g0, y1], [g1, y1], { h: 1.75, sp: 0.12 }); columna(g0, y1, 1.95); columna(g1, y1, 1.95); }
+        if (x.rejas) { reja('entrada', [g0, y1], [g1, y1], { h: 1.75 }); columna(g0, y1, 1.95); columna(g1, y1, 1.95); }
         fx('planta', 0.45, y1 - 0.45, 0); fx('planta', XR - 0.45, y1 - 0.45, 0); fx('planta', 1.3, y1 - 0.45, 0);
       }
       if (x.porche) {
@@ -285,6 +285,7 @@
     // los que tienen fachada o exteriores se muestran desde el frente
     if (Object.keys(x).length) P.vista = 216;
     P.cur = 'L1';
+    HP.tidyWater(P);
     P.pipes.forEach(HP.normPipe);
     // las cotas sanitarias bajan en cadena: ningún tramo arranca por encima de lo que le llega
     for (let k = 0; k < 6; k++) P.pipes.filter(t => t.sys === 'SAN').forEach(t => {
