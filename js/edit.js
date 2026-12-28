@@ -19,6 +19,29 @@
     if (o.x !== undefined) { o.x += dx; o.y += dy; }
   };
 
+  // ----- puertas y ventanas: espacio libre a cada lado (hasta la cara del muro vecino) -----
+  HP.opGaps = function (o) {
+    const w = HP.wallById(o.wall); if (!w) return null;
+    const L = HP.dist(w.a, w.b), ex = HP.wallExt(w), dx = w.b.x - w.a.x, dy = w.b.y - w.a.y, hor = Math.abs(dx) >= Math.abs(dy);
+    const inv = hor ? dx < 0 : dy < 0; // inv: el inicio del muro está a la derecha o arriba
+    const s = o.at - o.w / 2 - ex.ea, e = L - o.at - o.w / 2 - ex.eb;
+    return { w, L, ea: ex.ea, eb: ex.eb, inv, nombres: hor ? ['izquierda', 'derecha'] : ['abajo', 'arriba'], lados: inv ? [e, s] : [s, e] };
+  };
+  HP.opClash = (o, wall, at, wd) => HP.P.openings.some(q => q !== o && q.wall === wall && Math.abs(q.at - at) < (q.w + wd) / 2 - 0.01);
+  // ubica el vano en un muro, sin salirse ni montarse sobre otro
+  HP.opPlace = function (o, w, at) {
+    const L = HP.dist(w.a, w.b), wd = Math.min(o.w, L - 0.05); at = HP.r3(Math.max(wd / 2, Math.min(L - wd / 2, at)));
+    if (HP.opClash(o, w.id, at, wd)) return false;
+    o.wall = w.id; o.lv = w.lv; o.w = wd; o.at = at; return true;
+  };
+  // lado: 0 = izquierda/abajo, 1 = derecha/arriba
+  HP.opSetGap = function (o, lado, v) {
+    const g = HP.opGaps(o); if (!g || !(v >= 0)) return false;
+    const desdeInicio = (lado === 0) !== g.inv;
+    return HP.opPlace(o, g.w, desdeInicio ? g.ea + v + o.w / 2 : g.L - g.eb - v - o.w / 2);
+  };
+  HP.opCenter = o => { const g = HP.opGaps(o); return !!g && HP.opPlace(o, g.w, (g.ea + g.L - g.eb) / 2); };
+
   // gira 90° un elemento alrededor de (cx, cy); devuelve false si ese tipo no se puede girar
   HP.rotateRef = function (ref, cx, cy) {
     const o = HP.findAny(ref.kind, ref.id); if (!o) return false;

@@ -679,3 +679,11 @@ input,select,textarea{font-size:16px}
 #toast{margin-bottom:44px}
 /* En 3D a pantalla completa la barra de vista no queda bajo las paletas */
 @media (min-width:901px){#views.v-3d .v3bar{left:182px}}
+/* Barra de acciones de lo seleccionado (teléfono) */
+#selbar{position:fixed;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:6px;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px rgba(11,59,51,.16);padding:7px 8px}
+#selbar[hidden]{display:none}
+#selbar b{font-size:13px;color:var(--g800);margin:0 auto 0 4px;white-space:nowrap}
+#selbar button{border:1px solid var(--line);background:#f4f9f7;color:var(--g800);border-radius:9px;padding:8px 10px;font:600 13px inherit;font-family:inherit;white-space:nowrap}
+#selbar button.del{color:#b8392d}
+@media (min-width:901px){#selbar{display:none}}
+@media (max-width:900px){#selbar{gap:4px;padding:6px}#selbar b{font-size:12px;overflow:hidden;text-overflow:ellipsis;margin-left:2px}#selbar button{padding:8px 7px;font-size:12px}body:has(#selbar:not([hidden])) #toast{margin-bottom:108px}}

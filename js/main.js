@@ -163,7 +163,7 @@
     const t = plan.tool, o = TO[t] || {}; let h = '';
     const tip = () => '';
     switch (t) {
-      case 'select': h = `<span class="ttl">Seleccionar</span>${tip('Toca para elegir · Mayús + toque para sumar · arrastra un recuadro para elegir varios')}`; break;
+      case 'select': h = `<span class="ttl">Seleccionar</span>${tip('Toca para elegir · arrastra para mover · flechas para ajustar · Mayús + toque para sumar')}`; break;
       case 'multi': h = `<span class="ttl">Varios</span>${tip('Toca para sumar o quitar elementos · arrastra un recuadro para elegir varios')}`; break;
       case 'move': h = `<span class="ttl">Mover</span>${tip('Toca el punto base y luego el punto de destino')}`; break;
       case 'paste': h = `<span class="ttl">Pegar</span>${tip('Toca donde quieres el centro de lo copiado · Esc para salir')}`; break;
@@ -350,6 +350,7 @@
   function setTool(t) {
     if (t === 'calib') plan.soloImg = false;
     plan.setTool(t); $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+    setTimeout(selBar, 0);
     $('#plan').style.cursor = t === 'select' || t === 'multi' ? 'default' : t === 'pan' ? 'grab' : 'crosshair';
     // herramientas de dibujo: el cuadro de opciones aparece al elegirlas; al aceptar, el puntero queda activo
     if (DLG_TOOLS.includes(t)) openDlg(t); else { dlgTool = null; optbar(); }
@@ -435,15 +436,35 @@
   $('#sStep').onchange = e => { st().snap = +e.target.value; };
   const syncStatus = () => { if (!localStorage.getItem('civila3d.snap1')) { st().snap = 0.01; try { localStorage.setItem('civila3d.snap1', '1'); } catch (e) {} } setTitle(); $('#sScale').value = String(st().scale || 50); $('#sGrid').checked = st().grid; $('#sOrtho').checked = st().ortho; $('#sOsnap').checked = st().osnap; $('#sStep').value = String(st().snap); };
 
+  // ---------- barra de la selección (teléfono): el plano no se tapa al tocar algo ----------
+  const NOM = { wall: 'Muro', opening: 'Puerta', pipe: 'Tubería', fixture: 'Aparato', floor: 'Piso', dim: 'Cota', text: 'Texto', solid: 'Elemento' };
+  function selBar() {
+    const el = $('#selbar'), o = sel && HP.findAny(sel.kind, sel.id), n = plan.groupRefs ? plan.groupRefs().length : 0;
+    el.hidden = !(o && innerWidth <= 900 && ['select', 'multi'].includes(plan.tool) && !$('#side').classList.contains('open'));
+    if (el.hidden) return;
+    const op = sel.kind === 'opening', nom = n > 1 ? n + ' elementos' : op && o.type === 'window' ? 'Ventana' : NOM[sel.kind];
+    el.innerHTML = `<b>${nom}</b><button type="button" data-s="edit">Editar</button><button type="button" data-s="move">Mover</button>${op && n < 2 ? '<button type="button" data-s="center">Centrar</button>' : ''}${op && o.type === 'door' && n < 2 ? '<button type="button" data-s="flip">Giro</button>' : ''}<button type="button" data-s="del" class="del">Borrar</button><button type="button" data-s="x" aria-label="Quitar selección">✕</button>`;
+  }
+  $('#selbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b || !sel) return;
+    const o = HP.findAny(sel.kind, sel.id), s = b.dataset.s;
+    if (s === 'edit') { tab = 'props'; renderTabs(); renderPanel(); $('#side').classList.add('open'); $('#selbar').hidden = true; }
+    else if (s === 'move') { setTool('move'); $('#selbar').hidden = true; HP.toast(sel.kind === 'opening' ? 'Toca el muro donde va' : 'Toca el punto base'); }
+    else if (s === 'center') { if (HP.opCenter(o)) { HP.commit(); plan.dirty = true; } else HP.toast('No cabe centrada'); }
+    else if (s === 'flip') { o.flip = !o.flip; HP.commit(); plan.dirty = true; }
+    else if (s === 'del') { plan.deleteGroup(); }
+    else { plan.group = []; HP.emit('select', null); }
+  });
+
   // ---------- selección ----------
   HP.on('select', ref => {
     sel = ref && HP.findAny(ref.kind, ref.id) ? ref : null;
     plan.select(sel); v3.sel = sel; v3.dirty = true;
     if (tab !== 'tables' || !sel) { tab = sel ? 'props' : tab; }
     renderTabs(); renderPanel();
-    if (sel && innerWidth <= 900 && tab === 'props' && !['move', 'paste', 'calib'].includes(plan.tool)) $('#side').classList.add('open');
+    selBar();
   });
-  HP.on('change', () => { renderLevels(); plan._udCache = HP.computeUD(); plan.dirty = true; v3.dirty = true; if (sel && !HP.findAny(sel.kind, sel.id)) sel = null; renderPanel(); updWarn(); });
+  HP.on('change', () => { setTimeout(selBar, 0); renderLevels(); plan._udCache = HP.computeUD(); plan.dirty = true; v3.dirty = true; if (sel && !HP.findAny(sel.kind, sel.id)) sel = null; renderPanel(); updWarn(); });
   HP.on('live', () => { v3.dirty = true; });
   HP.on('load', () => { renderLevels(); sel = null; plan.sel = null; v3.sel = null; $('#pname').value = HP.P.name; plan._udCache = HP.computeUD(); syncStatus(); plan.fit(); v3.fit(); renderPanel(); updWarn(); });
 
@@ -504,8 +525,8 @@
           <label>Tipo<select data-f="type"><option value="door" ${o.type === 'door' ? 'selected' : ''}>Puerta</option><option value="window" ${o.type === 'window' ? 'selected' : ''}>Ventana</option></select></label>
           ${frChips(o.frame || (o.type === 'door' ? 'madera' : 'aluminio'))}
           ${inp('w', o.w, 0.05, 'Ancho (m)')}${inp('h', o.h, 0.05, 'Alto (m)')}${o.type === 'window' ? inp('sill', o.sill, 0.05, 'Antepecho (m)') : inp('open', o.open ?? 35, 5, 'Apertura (°)')}
-          ${inp('at', o.at, 0.01, 'Eje desde inicio del muro (m)', true)}${ro('Muro', w ? 'Muro ' + (HP.P.walls.indexOf(w) + 1) + ' · ' + HP.dist(w.a, w.b).toFixed(2) + ' m' : '–', true)}
-          </div><div class="btns"><button class="btn" data-a="design">Cambiar diseño</button>${o.type === 'door' ? '<button class="btn" data-a="flip">Invertir giro</button>' : ''}${del}</div></div>`;
+          ${(g => g ? inp('g0', HP.r2(g.lados[0]), 0.01, 'Espacio ' + (g.nombres[0] === 'abajo' ? 'abajo' : 'a la izquierda') + ' (m)') + inp('g1', HP.r2(g.lados[1]), 0.01, 'Espacio ' + (g.nombres[1] === 'arriba' ? 'arriba' : 'a la derecha') + ' (m)') : '')(HP.opGaps(o))}${ro('Muro', w ? 'Muro ' + (HP.P.walls.indexOf(w) + 1) + ' · ' + HP.dist(w.a, w.b).toFixed(2) + ' m' : '–', true)}
+          </div><div class="btns"><button class="btn" data-a="center">Centrar en el muro</button><button class="btn" data-a="design">Cambiar diseño</button>${o.type === 'door' ? '<button class="btn" data-a="flip">Invertir giro</button>' : ''}${del}</div></div>`;
       }
       case 'pipe': {
         const S = HP.SYS[o.sys], UD = HP.computeUD()[o.id], i = HP.P.pipes.indexOf(o) + 1;
@@ -562,7 +583,8 @@
     const isNum = e.target.type === 'number' || f === 'd';
     if (isNum && isNaN(num)) return renderPanel();
     if (isNum) v = num;
-    if (f === 'len') { const L = sel.kind === 'pipe' ? HP.pipeLenH(o) : HP.dist(o.a, o.b); if (L > 0 && v > 0) { o.b.x = HP.r3(o.a.x + (o.b.x - o.a.x) * v / L); o.b.y = HP.r3(o.a.y + (o.b.y - o.a.y) * v / L); } }
+    if (sel.kind === 'opening' && (f === 'g0' || f === 'g1')) { if (!HP.opSetGap(o, f === 'g0' ? 0 : 1, v)) HP.toast('Ahí no cabe: se monta sobre otra puerta o ventana'); }
+    else if (f === 'len') { const L = sel.kind === 'pipe' ? HP.pipeLenH(o) : HP.dist(o.a, o.b); if (L > 0 && v > 0) { o.b.x = HP.r3(o.a.x + (o.b.x - o.a.x) * v / L); o.b.y = HP.r3(o.a.y + (o.b.y - o.a.y) * v / L); } }
     else if (['ax', 'ay', 'bx', 'by'].includes(f)) o[f[0]][f[1]] = v;
     else o[f] = v;
     if (f === 'h' && sel.kind === 'level') { o.h = v; HP.restack(); }
@@ -583,6 +605,7 @@
       case 'slall': HP.solidOff = {}; syncLayers(); renderPanel(); break;
       case 'slnone': HP.solidOff = {}; (HP.P.solids || []).forEach(x => HP.solidOff[x.layer || 'SÓLIDOS'] = true); syncLayers(); renderPanel(); break;
       case 'del': if (o) { HP.removeAny(sel.kind, sel.id); HP.emit('select', null); HP.commit(); } break;
+      case 'center': if (HP.opCenter(o)) HP.commit(); else HP.toast('No cabe centrada'); break;
       case 'flip': o.flip = !o.flip; HP.commit(); break;
       case 'sysc': delete o.col; HP.commit(); break;
       case 'dup': duplicate(); break;
@@ -980,6 +1003,17 @@
       if (plan.chain || plan.calib) plan.finishChain();
       else if (plan.mv || plan.tool === 'paste' || plan.tool === 'move') { plan.cancelMode(); if (k === 'escape') setTool('select'); }
       else if (k === 'escape') { plan.group = []; HP.emit('select', null); setTool('select'); }
+    }
+    // flechas: empujan la selección un paso (Mayús: diez)
+    if (k.startsWith('arrow') && plan.groupRefs().length) {
+      e.preventDefault();
+      const d = (HP.P.settings.snap || 0.01) * (e.shiftKey ? 10 : 1), dx = k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0, dy = k === 'arrowdown' ? -d : k === 'arrowup' ? d : 0;
+      plan.groupRefs().forEach(r => {
+        if (r.kind !== 'opening') return HP.moveRef(r, dx, dy);
+        const o = HP.findAny('opening', r.id), w = HP.wallById(o.wall), L = HP.dist(w.a, w.b), a = (dx * (w.b.x - w.a.x) + dy * (w.b.y - w.a.y)) / L;
+        if (a) HP.opPlace(o, w, o.at + a);
+      });
+      HP.commit(); plan.dirty = true; return;
     }
     if ((k === 'delete' || k === 'backspace') && plan.groupRefs().length) { e.preventDefault(); plan.deleteGroup(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'c') { e.preventDefault(); plan.copyGroup(); return; }

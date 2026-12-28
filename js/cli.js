@@ -63,6 +63,8 @@
       const L = num(m[1]) / (m[2] === 'cm' ? 100 : 1); if (!(L > 0)) return;
       const w = selWall();
       if (w && !b) { inp.value = ''; setLength(w, L); return refresh(); }
+      const op = !b && plan.sel && plan.sel.kind === 'opening' && HP.findAny('opening', plan.sel.id);
+      if (op) { inp.value = ''; const g = HP.opGaps(op); if (HP.opSetGap(op, 0, L)) { HP.commit(); plan.dirty = true; HP.emit('select', plan.sel); HP.toast('A ' + L.toFixed(2) + ' m ' + (g.nombres[0] === 'abajo' ? 'de la esquina de abajo' : 'de la esquina izquierda')); } else HP.toast('Ahí no cabe'); return refresh(); }
       if (!b) return HP.toast('Primero marca el punto de partida (o selecciona un muro)');
       const a = cursorDir(b);
       if (a === null) { dirs.hidden = false; return HP.toast('Toca la flecha hacia donde va'); }
@@ -81,7 +83,7 @@
   // qué pide el programa en cada momento
   function prompt() {
     const t = plan.tool, b = base();
-    if (t === 'move') return !plan.groupRefs().length ? 'MOVER · toca el objeto' : !plan.mv ? 'MOVER · indica el punto base' : 'MOVER · destino, o escribe la distancia';
+    if (t === 'move') return plan.group && plan.group.length === 1 && plan.group[0].kind === 'opening' ? 'MOVER · toca el muro donde va' : !plan.groupRefs().length ? 'MOVER · toca el objeto' : !plan.mv ? 'MOVER · indica el punto base' : 'MOVER · destino, o escribe la distancia';
     if (t === 'calib') return (plan.soloImg ? 'ESCALAR IMAGEN' : 'ESCALAR') + (plan.calib ? ' · segundo punto' : ' · primer punto de una medida conocida');
     if (DRAW[t]) return DRAW[t].toUpperCase() + (!b ? ' · indica el primer punto' : plan.chain.mode === 'rect' ? ' · esquina opuesta, o ancho x largo' : ' · siguiente punto, o escribe el largo');
     if (t === 'select') return selWall() ? 'Muro de ' + HP.dist(selWall().a, selWall().b).toFixed(2) + ' m · escribe el nuevo largo' : 'Comando:';

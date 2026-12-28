@@ -158,6 +158,18 @@
           }
         });
       });
+      // espacios libres a cada lado de la puerta o ventana seleccionada
+      if (!clean && this.sel && this.sel.kind === 'opening') {
+        const o = HP.findAny('opening', this.sel.id), g = o && o.lv === HP.P.cur && HP.opGaps(o);
+        if (g) {
+          const q = g.w, u = { x: (q.b.x - q.a.x) / g.L, y: (q.b.y - q.a.y) / g.L }, off = -(q.t / 2 + 16 / k) * (o.flip ? -1 : 1), P0 = s => ({ x: q.a.x + u.x * s - u.y * off, y: q.a.y + u.y * s + u.x * off });
+          [[g.ea, o.at - o.w / 2], [o.at + o.w / 2, g.L - g.eb]].forEach(([s0, s1]) => {
+            if (s1 - s0 < 0.005) return; const A = P0(s0), B = P0(s1), M = P0((s0 + s1) / 2);
+            out.push(`<path d="M${X(A.x)} ${Y(A.y)}L${X(B.x)} ${Y(B.y)}" stroke="#e08a00" stroke-width="1.4"/><circle cx="${X(A.x)}" cy="${Y(A.y)}" r="3" fill="#e08a00"/><circle cx="${X(B.x)}" cy="${Y(B.y)}" r="3" fill="#e08a00"/>`);
+            out.push(this._label(M.x, M.y, (s1 - s0).toFixed(2), '#a86500', Math.atan2(u.y, u.x), true));
+          });
+        }
+      }
       // cotas
       if (lay.dims !== false) P.dims.forEach(d => {
         const L = HP.dist(d.a, d.b); if (L < 1e-4) return;
@@ -296,12 +308,14 @@
         out.push(`<path d="M${X - 9} ${Y}H${X + 9}M${X} ${Y - 9}V${Y + 9}" stroke="${col}" stroke-width="1.4"/>`);
         if (h.kind !== 'grid') out.push(`<rect x="${X - 6}" y="${Y - 6}" width="12" height="12" fill="none" stroke="${col}" stroke-width="1.6" ${h.kind === 'out' ? 'rx="6"' : ''}/>`);
       }
-      if (h && (this.tool === 'door' || this.tool === 'window')) {
-        const op = this._placeOpening(h);
+      const mo = this.tool === 'move' && this.group && this.group.length === 1 && this.group[0].kind === 'opening' && HP.findAny('opening', this.group[0].id);
+      if (h && (this.tool === 'door' || this.tool === 'window' || mo)) {
+        const t = mo && this._openingAt(mo, h);
+        const op = mo ? t && { _w: t.w, at: t.at, w: mo.w, clash: HP.opClash(mo, t.w.id, t.at, mo.w) } : this._placeOpening(h);
         if (op) { const w = op._w, L = HP.dist(w.a, w.b), u = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L }, n = { x: -u.y * (w.t / 2 + 0.03), y: u.x * (w.t / 2 + 0.03) };
           const A = { x: w.a.x + u.x * (op.at - op.w / 2), y: w.a.y + u.y * (op.at - op.w / 2) }, B = { x: w.a.x + u.x * (op.at + op.w / 2), y: w.a.y + u.y * (op.at + op.w / 2) }, col = op.clash ? '#d9473b' : '#e08a00';
           out.push(`<path d="M${this.sx(A.x + n.x)} ${this.sy(A.y + n.y)}L${this.sx(B.x + n.x)} ${this.sy(B.y + n.y)}L${this.sx(B.x - n.x)} ${this.sy(B.y - n.y)}L${this.sx(A.x - n.x)} ${this.sy(A.y - n.y)}Z" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="2"/>`);
-          out.push(this._label((A.x + B.x) / 2 + n.x * 6, (A.y + B.y) / 2 + n.y * 6, `${op.w.toFixed(2)} m · eje a ${op.at.toFixed(2)} m`, col, 0, true)); }
+          out.push(this._label((A.x + B.x) / 2 + n.x * 6, (A.y + B.y) / 2 + n.y * 6, `${op.w.toFixed(2)} m · a ${Math.max(0, op.at - op.w / 2).toFixed(2)} m y ${Math.max(0, HP.dist(w.a, w.b) - op.at - op.w / 2).toFixed(2)} m de las esquinas`, col, 0, true)); }
       }
       if (h && this.tool === 'fixture') {
         const f = this._placeFixture(h), T = HP.FIX[f.type], k = this.view.k;
@@ -389,14 +403,21 @@
         if (w.x > t.x - tol && w.x < t.x + wd + tol && w.y > t.y - fh * 0.3 - tol && w.y < t.y + fh + tol) out.push({ kind: 'text', id: t.id }); }
       if (lay.dims !== false) for (const d of P.dims) { const L = HP.dist(d.a, d.b) || 1, n = { x: -(d.b.y - d.a.y) / L * (d.off || 0.4), y: (d.b.x - d.a.x) / L * (d.off || 0.4) };
         if (HP.projSeg(w, { x: d.a.x + n.x, y: d.a.y + n.y }, { x: d.b.x + n.x, y: d.b.y + n.y }).d < tol) out.push({ kind: 'dim', id: d.id }); }
+      // puertas y ventanas: sobre el muro tienen prioridad; el arco de la puerta también se puede tocar
+      const giro = [];
+      if (lay.walls !== false) for (const o of P.openings) { const wl = HP.wallById(o.wall); if (!wl) continue; const L = HP.dist(wl.a, wl.b) || 1;
+        const ux = (wl.b.x - wl.a.x) / L, uy = (wl.b.y - wl.a.y) / L, s = (w.x - wl.a.x) * ux + (w.y - wl.a.y) * uy, q = -(w.x - wl.a.x) * uy + (w.y - wl.a.y) * ux;
+        const d = Math.abs(s - o.at);
+        if (Math.abs(q) < Math.max(wl.t / 2 + tol * 0.6, 0.12) && d < o.w / 2 + tol * 0.4) { out.push({ kind: 'opening', id: o.id }); continue; }
+        const mode = (HP.DOORDEF[o.style || 'tablero'] || {}).mode || 'swing', len = mode === 'double' ? o.w / 2 : o.w, lado = q * (o.flip ? -1 : 1);
+        if (o.type === 'door' && (mode === 'swing' || mode === 'double') && d < o.w / 2 + tol * 0.4 && lado > 0 && lado < len + tol * 0.4) giro.push({ kind: 'opening', id: o.id }); }
       for (let i = P.pipes.length - 1; i >= 0; i--) { const p = P.pipes[i]; if (lay[p.sys] === false) continue;
         const d = p.vert ? HP.dist(w, p.a) : HP.projSeg(w, p.a, p.b).d; if (d < tol + HP.dOut(p.d) / 2) out.push({ kind: 'pipe', id: p.id }); }
       for (let i = P.fixtures.length - 1; i >= 0; i--) { const f = P.fixtures[i], T = HP.FIX[f.type], r = -(f.rot || 0) * Math.PI / 180;
         const dx = w.x - f.x, dy = w.y - f.y, lx = dx * Math.cos(r) - dy * Math.sin(r), ly = dx * Math.sin(r) + dy * Math.cos(r);
         if (Math.abs(lx) < T.w / 2 + tol && Math.abs(ly) < T.l / 2 + tol) out.push({ kind: 'fixture', id: f.id }); }
-      for (const o of P.openings) { const wl = HP.wallById(o.wall); if (!wl) continue; const L = HP.dist(wl.a, wl.b); const pr = HP.projSeg(w, wl.a, wl.b);
-        if (pr.d < wl.t / 2 + tol && Math.abs(pr.t * L - o.at) < o.w / 2) out.push({ kind: 'opening', id: o.id }); }
       for (let i = P.walls.length - 1; i >= 0; i--) { const q = P.walls[i]; if (HP.projSeg(w, q.a, q.b).d < q.t / 2 + tol) out.push({ kind: 'wall', id: q.id }); }
+      out.push(...giro);
       for (const so of (P.solids || [])) { const pts = HP.solidPts(so), r = so.r || 0; if (!pts.length) continue;
         const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
         if (w.x > Math.min(...xs) - r - tol && w.x < Math.max(...xs) + r + tol && w.y > Math.min(...ys) - r - tol && w.y < Math.max(...ys) + r + tol) out.push({ kind: 'solid', id: so.id }); }
@@ -434,11 +455,25 @@
         if (!h) { HP.toast('Toca el objeto que quieres mover'); return; }
         this.group = [h]; this.select(h); HP.emit('select', h); HP.toast('Ahora toca el punto base'); return;
       }
+      const op = G.length === 1 && G[0].kind === 'opening' && HP.findAny('opening', G[0].id);
+      if (op) {
+        const t = this._openingAt(op, this._raw || pt);
+        if (!t || !HP.opPlace(op, t.w, t.at)) return HP.toast(t ? 'Ahí ya hay otra puerta o ventana' : 'Toca sobre un muro');
+        this._raw = null; HP.commit(); this.dirty = true; HP.emit('select', this.sel); return HP.toast('Movida');
+      }
       if (!this.mv) { this.mv = { base: { x: pt.x, y: pt.y } }; HP.toast('Toca el punto de destino'); return; }
       const dx = pt.x - this.mv.base.x, dy = pt.y - this.mv.base.y; this.mv = null;
       if (Math.hypot(dx, dy) < 1e-4) { HP.toast('Movimiento cancelado'); return; }
       G.forEach(g => HP.moveRef(g, dx, dy)); HP.commit(); this.dirty = true; HP.emit('select', this.sel);
       HP.toast('Movido Δx ' + dx.toFixed(2) + ' · Δy ' + dy.toFixed(2) + ' m');
+    }
+    _openingAt(op, p) {
+      let w = null, bd = 0.6, t = 0;
+      HP.vis().walls.forEach(q => { const pr = HP.projSeg(p, q.a, q.b); if (pr.d < bd && HP.dist(q.a, q.b) >= op.w) { bd = pr.d; w = q; t = pr.t; } });
+      if (!w) return null;
+      const L = HP.dist(w.a, w.b), g = HP.P.settings.snap || 0.01; let at = Math.round(t * L / g) * g;
+      if (Math.abs(at - L / 2) < 9 / this.view.k) at = L / 2;
+      return { w, at: Math.max(op.w / 2, Math.min(L - op.w / 2, at)) };
     }
     // Pegar: el centro de lo copiado se coloca en el punto que se toca (se puede pegar varias veces)
     _pasteClick(pt) {
@@ -459,7 +494,7 @@
           // varias cosas en el mismo sitio: cada toque pasa a la siguiente
           const L = this.under(pt), at = this._selAtDown, i = at ? L.findIndex(g => g.kind === at.kind && g.id === at.id) : -1;
           const h = i >= 0 && this.tool === 'select' && !this._shift ? L[(i + 1) % L.length] : L[0] || null;
-          if (L.length > 1 && i < 0 && this.tool === 'select') HP.toast('Hay ' + L.length + ' elementos aquí: toca otra vez para pasar al siguiente');
+          if (L.filter(g => g.kind !== 'floor').length > 1 && i < 0 && this.tool === 'select') HP.toast('Hay ' + L.length + ' elementos aquí: toca otra vez para pasar al siguiente');
           if ((this._shift || this.tool === 'multi') && h) this._toggleG(h); else { this.group = h ? [h] : []; this.select(h); }
           HP.emit('select', this.sel); return;
         }
@@ -607,11 +642,20 @@
         if (this.groupRefs().some(g => g.kind === h.kind && g.id === h.id) && this.group.length > 1)
           return this.drag = { mode: 'gmove', group: this.group.slice(), snapStart: this._g(w), lx: 0, ly: 0 };
         if (!s || s.kind !== h.kind || s.id !== h.id) { this.group = [h]; this.select(h); HP.emit('select', h); }
-        return this.drag = { mode: 'move', ref: h, o: HP.findAny(h.kind, h.id), start: w, snapStart: this._g(w), orig: HP.clone(HP.findAny(h.kind, h.id)) };
+        const o = HP.findAny(h.kind, h.id), d = { mode: 'move', ref: h, o, start: w, snapStart: this._g(w), orig: HP.clone(o) };
+        if (h.kind === 'opening') { const wl = HP.wallById(o.wall), L = HP.dist(wl.a, wl.b); d.off = o.at - HP.projSeg(w, wl.a, wl.b).t * L; d.wall0 = o.wall; }
+        if (h.kind === 'wall') this._links(d);
+        return this.drag = d;
       }
       // con ratón, arrastrar el vacío dibuja un recuadro de selección; con dedo, desplaza la vista
       if (this._ptype === 'mouse' || this.tool === 'multi') return this.drag = { mode: 'box', x0: w.x, y0: w.y };
       return this.drag = { mode: 'pan', last: null };
+    }
+    // al arrastrar un muro lo siguen los muros unidos a sus esquinas y los aparatos apoyados en él
+    _links(d) {
+      const o = d.o, V = HP.vis(), seen = new Set(); d.links = []; d.fixs = [];
+      V.walls.forEach(q => { if (q === o) return; ['a', 'b'].forEach(e => { if (!HP.isLocked('wall', q.id) && (HP.dist(q[e], o.a) < 0.02 || HP.dist(q[e], o.b) < 0.02) && !seen.has(q[e])) { seen.add(q[e]); d.links.push({ p: q[e], x: q[e].x, y: q[e].y }); } }); });
+      V.fixtures.forEach(f => { const T = HP.FIX[f.type]; if (!T.free && !HP.isLocked('fixture', f.id) && HP.projSeg(f, o.a, o.b).d < o.t / 2 + T.l / 2 + 0.03) d.fixs.push({ f, x: f.x, y: f.y }); });
     }
     _g(w) { const g = HP.P.settings.snap || 0.05; return { x: Math.round(w.x / g) * g, y: Math.round(w.y / g) * g }; }
     dragTo(w) {
@@ -631,13 +675,30 @@
       } else if (d.mode === 'move') {
         const g = this._g(w), dx = g.x - d.snapStart.x, dy = g.y - d.snapStart.y, o = d.o, r = d.orig;
         if (d.ref.kind === 'opening') {
-          const wl = HP.wallById(o.wall), L = HP.dist(wl.a, wl.b), pr = HP.projSeg(w, wl.a, wl.b);
-          o.at = r2(Math.max(o.w / 2, Math.min(L - o.w / 2, pr.t * L)));
+          this._slideOpening(o, w, d);
+        } else if (d.ref.kind === 'wall') {
+          let mx = dx, my = dy;
+          if (HP.P.settings.ortho && d.links.length) { // estirar a escuadra: el muro se desplaza perpendicular a sí mismo
+            const L = HP.dist(r.a, r.b) || 1, nx = -(r.b.y - r.a.y) / L, ny = (r.b.x - r.a.x) / L, t = dx * nx + dy * ny; mx = nx * t; my = ny * t;
+          }
+          o.a.x = HP.r3(r.a.x + mx); o.a.y = HP.r3(r.a.y + my); o.b.x = HP.r3(r.b.x + mx); o.b.y = HP.r3(r.b.y + my);
+          d.links.forEach(q => { q.p.x = HP.r3(q.x + mx); q.p.y = HP.r3(q.y + my); });
+          d.fixs.forEach(q => { q.f.x = HP.r3(q.x + mx); q.f.y = HP.r3(q.y + my); });
         } else if (d.ref.kind === 'floor') { o.x1 = r.x1 + dx; o.x2 = r.x2 + dx; o.y1 = r.y1 + dy; o.y2 = r.y2 + dy; }
         else if (o.a) { o.a.x = r2(r.a.x + dx); o.a.y = r2(r.a.y + dy); o.b.x = r2(r.b.x + dx); o.b.y = r2(r.b.y + dy); }
         else { o.x = r2(r.x + dx); o.y = r2(r.y + dy); }
         this.moved = true; this.dirty = true; HP.emit('live');
       }
+    }
+    // la puerta o ventana sigue al puntero y puede pasar a otro muro
+    _slideOpening(o, w, d) {
+      const cur = HP.wallById(o.wall); let best = cur, bd = HP.projSeg(w, cur.a, cur.b).d;
+      if (bd > 0.45) HP.vis().walls.forEach(q => { const pr = HP.projSeg(w, q.a, q.b); if (pr.d < bd - 0.15 && pr.d < 0.6 && HP.dist(q.a, q.b) >= o.w) { bd = pr.d; best = q; } });
+      const L = HP.dist(best.a, best.b), g = HP.P.settings.snap || 0.01;
+      let at = HP.projSeg(w, best.a, best.b).t * L + (best.id === d.wall0 ? d.off || 0 : 0);
+      at = Math.round(at / g) * g;
+      if (Math.abs(at - L / 2) < 9 / this.view.k) at = L / 2; // imán al centro del muro
+      HP.opPlace(o, best, at);
     }
     endDrag() {
       const d = this.drag; this.drag = null;
@@ -676,9 +737,10 @@
         const w = { x: this.wx(p.X), y: this.wy(p.Y) };
         HP.emit('cursor', w);
         if (down) {
-          const dx = p.X - down.X, dy = p.Y - down.Y; down.moved += Math.abs(dx) + Math.abs(dy);
+          const dx = p.X - down.X, dy = p.Y - down.Y, pan = down.pan || (this.drag && this.drag.mode === 'pan'), lim = down.type === 'touch' ? 10 : 4;
+          down.moved = pan ? down.moved + Math.abs(dx) + Math.abs(dy) : Math.max(down.moved, Math.hypot(dx, dy));
           if (down.pan || (this.drag && this.drag.mode === 'pan')) { this.view.cx -= dx / this.view.k; this.view.cy += dy / this.view.k; down.X = p.X; down.Y = p.Y; this.dirty = true; return; }
-          if (this.drag && down.moved > 4) { this.dragTo(w); return; }
+          if (this.drag && down.moved > lim) { this.dragTo(w); return; }
         }
         if (this.tool !== 'select' && this.tool !== 'multi' && this.tool !== 'pan') { this.hover = this.snap(w); this.dirty = true; }
       });
@@ -687,7 +749,7 @@
         if (pinch) { if (ptrs.size < 2) pinch = null; down = null; return; }
         if (!had || !down) return;
         const p = W(e), w = { x: this.wx(p.X), y: this.wy(p.Y) };
-        if (this.tool === 'select' || this.tool === 'multi') { if (this.drag && this.drag.mode !== 'pan' && down.moved > 4) this.endDrag(); else { this.drag = null; if (down.moved <= 6) this.click(w); } }
+        if (this.tool === 'select' || this.tool === 'multi') { const lim = down.type === 'touch' ? 10 : 4; if (this.drag && this.drag.mode !== 'pan' && down.moved > lim) this.endDrag(); else { this.drag = null; if (down.moved <= lim + 2) this.click(w); } }
         else if (!down.pan && down.btn === 0 && (down.moved < 8 || down.type !== 'mouse')) {
           const pt = this.snap(w); this.hover = pt; this._raw = w; this.click(pt);
         }
